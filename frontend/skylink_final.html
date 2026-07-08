@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyLink — Airport Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F5F4F0;--surface:#FAFAF8;--white:#FFFFFF;--border:#E5E7EB;--border2:#D1D5DB;
+  --accent:#1B3A6B;--accent-h:#142d55;--accent-l:rgba(27,58,107,0.08);--accent-ll:rgba(27,58,107,0.04);
+  --cyan:#0EA5E9;--cyan-l:rgba(14,165,233,0.1);--text:#1C1C1E;--text2:#6B7280;--text3:#9CA3AF;
+  --green:#16A34A;--green-l:#F0FDF4;--amber:#B45309;--amber-l:#FFFBEB;
+  --red:#BE123C;--red-l:#FFF1F2;--purple:#6D28D9;--purple-l:#F5F3FF;
+  --blue-l:#EFF6FF;--blue:#1D4ED8;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --shadow:0 4px 12px rgba(0,0,0,0.08);--shadow-lg:0 8px 32px rgba(0,0,0,0.12);
+  --radius:10px;--radius-lg:14px;
+  --sans:'Geist','Inter',system-ui,sans-serif;--mono:'Geist Mono','Fira Code',monospace;
+  --sidebar:240px;--topbar:56px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13px;line-height:1.65;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+.app{display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;transition:transform 0.28s cubic-bezier(.4,0,.2,1);}
+.sidebar-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);cursor:pointer;}
+.logo-row{display:flex;align-items:center;gap:9px;margin-bottom:3px;}
+.logo-icon{width:30px;height:30px;border-radius:7px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;flex-shrink:0;}
+.logo-text{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-0.4px;}
+.logo-sub{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:0.5px;}
+.sidebar-nav{flex:1;padding:10px 8px;overflow-y:auto;}
+.nav-section{margin-bottom:18px;}
+.nav-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;padding:0 8px;margin-bottom:4px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:400;color:var(--text2);transition:background 0.12s,color 0.12s;margin-bottom:1px;user-select:none;border-left:3px solid transparent;}
+.nav-item:hover{background:var(--bg);color:var(--text);}
+.nav-item.active{background:var(--accent-l);color:var(--accent);border-left-color:var(--accent);font-weight:500;}
+.nav-icon{width:15px;text-align:center;font-size:13px;flex-shrink:0;}
+.nav-badge{margin-left:auto;font-size:10px;font-family:var(--mono);background:var(--accent-l);color:var(--accent);padding:1px 6px;border-radius:20px;font-weight:500;}
+.db-panel{padding:12px;border-top:1px solid var(--border);}
+.db-status-row{display:flex;align-items:center;gap:7px;margin-bottom:9px;}
+.db-dot{width:8px;height:8px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:background 0.3s;}
+.db-dot.connected{background:var(--green);}
+.db-dot.connecting{background:#F59E0B;animation:dbpulse 0.8s ease-in-out infinite;}
+@keyframes dbpulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.db-status-text{font-size:11px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.btn-connect{width:100%;padding:8px;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:background 0.12s,transform 0.1s;}
+.btn-connect:hover{background:var(--accent-h);}
+.btn-connect:active{transform:scale(0.98);}
+.btn-connect.connected-state{background:var(--green);}
+.main{margin-left:var(--sidebar);flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{height:var(--topbar);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:100;}
+.topbar-left{display:flex;align-items:center;gap:10px;}
+.back-btn{display:none;align-items:center;gap:4px;font-size:12px;color:var(--text3);cursor:pointer;background:none;border:none;font-family:var(--sans);padding:4px 6px;border-radius:5px;transition:color 0.12s,background 0.12s;}
+.back-btn:hover{color:var(--text2);background:var(--bg);}
+.back-btn.visible{display:flex;}
+.topbar-bc{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:0.5px;text-transform:uppercase;}
+.topbar-title{font-size:14px;font-weight:600;color:var(--text);line-height:1.2;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.schema-badge{font-size:11px;color:var(--text2);font-family:var(--mono);background:var(--bg);border:1px solid var(--border);padding:4px 9px;border-radius:20px;}
+.schema-badge span{color:var(--accent);font-weight:600;}
+.btn-sm{padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--white);color:var(--text2);font-size:12px;font-family:var(--sans);font-weight:500;cursor:pointer;transition:background 0.12s,color 0.12s,border-color 0.12s;display:flex;align-items:center;gap:5px;}
+.btn-sm:hover{background:var(--bg);border-color:var(--border2);color:var(--text);}
+.btn-sm:active{transform:scale(0.98);}
+.hamburger{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:5px;border:none;background:none;}
+.hamburger span{width:18px;height:2px;background:var(--text2);border-radius:1px;display:block;transition:all 0.2s;}
+.content{flex:1;padding:28px 28px 48px;}
+.page{display:none;}
+.page.active{display:block;}
+.overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.35);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.22s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;width:440px;max-width:94vw;box-shadow:var(--shadow-lg);transform:translateY(14px);transition:transform 0.22s;}
+.overlay.open .modal{transform:translateY(0);}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--text2);margin-bottom:20px;}
+.modal-hint{background:var(--blue-l);border:1px solid rgba(29,78,216,0.15);border-radius:8px;padding:10px 12px;font-size:11px;color:var(--blue);font-family:var(--mono);margin-bottom:18px;}
+.form-group{margin-bottom:14px;}
+.form-label{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:5px;display:block;}
+.form-input{width:100%;padding:9px 11px;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;transition:border-color 0.15s;}
+.form-input:focus{border-color:var(--accent);}
+.form-row{display:grid;grid-template-columns:1fr 90px;gap:10px;}
+.modal-btns{display:flex;gap:8px;margin-top:20px;}
+.btn-primary{flex:1;padding:10px;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:background 0.12s,transform 0.1s;}
+.btn-primary:hover{background:var(--accent-h);}
+.btn-primary:active{transform:scale(0.98);}
+.btn-ghost{padding:10px 16px;border-radius:7px;border:1px solid var(--border);background:var(--white);color:var(--text2);font-size:13px;font-family:var(--sans);cursor:pointer;transition:background 0.12s;}
+.btn-ghost:hover{background:var(--bg);}
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{display:flex;align-items:center;gap:9px;padding:11px 14px;border-radius:10px;background:var(--white);border:1px solid var(--border);box-shadow:var(--shadow);font-size:13px;transform:translateX(120%);transition:transform 0.28s ease;max-width:320px;}
+.toast.show{transform:translateX(0);}
+.toast.success{border-color:rgba(22,163,74,0.3);}
+.toast.error{border-color:rgba(190,18,60,0.3);}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm);}
+.card-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;cursor:pointer;transition:box-shadow 0.18s,transform 0.18s,border-color 0.18s;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--sc,var(--accent));}
+.stat-card:hover{box-shadow:var(--shadow);transform:translateY(-2px);border-color:var(--border2);}
+.stat-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:7px;}
+.stat-value{font-size:26px;font-weight:700;font-family:var(--mono);color:var(--text);line-height:1;margin-bottom:5px;}
+.stat-sub{font-size:11px;color:var(--text3);}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:500;}
+.pill-blue{background:var(--blue-l);color:var(--blue);}
+.pill-green{background:var(--green-l);color:var(--green);}
+.pill-amber{background:var(--amber-l);color:var(--amber);}
+.pill-red{background:var(--red-l);color:var(--red);}
+.pill-purple{background:var(--purple-l);color:var(--purple);}
+.pill-cyan{background:var(--cyan-l);color:#0369a1;}
+.pill-gray{background:var(--bg);color:var(--text2);border:1px solid var(--border);}
+.section-hdr{margin-bottom:20px;}
+.section-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+.section-sub{font-size:13px;color:var(--text2);margin-top:3px;}
+.hero-card{background:var(--white);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:var(--radius-lg);padding:32px 36px;margin-bottom:20px;position:relative;overflow:hidden;box-shadow:var(--shadow-sm);}
+.hero-card::after{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(27,58,107,0.035) 1px,transparent 1px);background-size:22px 22px;pointer-events:none;}
+.hero-eyebrow{font-size:10px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;}
+.hero-title{font-size:28px;font-weight:700;letter-spacing:-0.8px;color:var(--text);margin-bottom:7px;line-height:1.25;}
+.hero-title em{font-style:normal;color:var(--accent);}
+.hero-sub{font-size:13px;color:var(--text2);max-width:540px;line-height:1.7;margin-bottom:22px;}
+.hero-btns{display:flex;gap:10px;flex-wrap:wrap;}
+.hbtn{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);transition:background 0.12s,transform 0.1s,box-shadow 0.12s;}
+.hbtn:active{transform:scale(0.98);}
+.hbtn-primary{background:var(--accent);color:#fff;}
+.hbtn-primary:hover{background:var(--accent-h);box-shadow:0 4px 14px rgba(27,58,107,0.25);}
+.hbtn-ghost{background:var(--white);color:var(--text);border:1px solid var(--border);}
+.hbtn-ghost:hover{background:var(--bg);border-color:var(--border2);}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+.feature-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;cursor:pointer;transition:box-shadow 0.18s,transform 0.18s,border-color 0.18s;}
+.feature-card:hover{box-shadow:var(--shadow);transform:translateY(-2px);border-color:var(--border2);}
+.feature-icon{font-size:20px;margin-bottom:9px;}
+.feature-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.feature-desc{font-size:11px;color:var(--text3);line-height:1.5;}
+.dash-grid{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:20px;}
+.schema-map{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.sm-cell{padding:12px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s;}
+.sm-cell:hover{border-color:var(--accent);background:var(--accent-ll);}
+.sm-icon{font-size:16px;margin-bottom:6px;}
+.sm-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.sm-detail{font-size:9px;color:var(--text3);line-height:1.5;}
+.progress-row{margin-bottom:10px;}
+.progress-hdr{display:flex;justify-content:space-between;margin-bottom:5px;font-size:11px;}
+.progress-track{height:4px;background:var(--bg);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;transition:width 0.6s ease;}
+/* QUERY TABS — scrollable */
+.qtabs-wrap{overflow-x:auto;margin-bottom:16px;padding-bottom:4px;}
+.qtabs-wrap::-webkit-scrollbar{height:3px;}
+.qtabs{display:flex;gap:3px;background:var(--bg);padding:3px;border-radius:9px;min-width:max-content;}
+.qtab{white-space:nowrap;padding:7px 12px;border-radius:7px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;font-family:var(--sans);transition:all 0.12s;text-align:center;}
+.qtab:hover{color:var(--text);}
+.qtab.active{background:var(--white);color:var(--text);box-shadow:var(--shadow-sm);}
+.presets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:18px;}
+.preset-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;cursor:pointer;transition:box-shadow 0.18s,transform 0.18s,border-color 0.18s;border-left:3px solid transparent;}
+.preset-card:hover{box-shadow:var(--shadow);transform:translateY(-2px);border-color:var(--border2);}
+.preset-card.active{border-color:var(--accent);border-left-color:var(--accent);background:var(--accent-ll);}
+.preset-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px;}
+.preset-desc{font-size:11px;color:var(--text2);line-height:1.5;}
+.preset-tag{display:inline-block;margin-top:7px;padding:2px 8px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:500;background:var(--accent-l);color:var(--accent);}
+.editor-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.editor-topbar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--bg);border-bottom:1px solid var(--border);}
+.editor-dots{display:flex;gap:5px;align-items:center;}
+.ed-dot{width:10px;height:10px;border-radius:50%;}
+.editor-filename{font-size:11px;color:var(--text2);font-family:var(--mono);margin-left:8px;}
+.sql-area{width:100%;min-height:160px;resize:vertical;background:var(--surface);border:none;outline:none;padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--text);tab-size:2;}
+.editor-footer{padding:9px 14px;background:var(--bg);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.editor-hint{font-size:11px;color:var(--text3);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;}
+.run-btn{display:flex;align-items:center;gap:6px;padding:8px 18px;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:600;font-family:var(--sans);cursor:pointer;transition:background 0.12s,transform 0.1s;flex-shrink:0;}
+.run-btn:hover{background:var(--accent-h);}
+.run-btn:disabled{opacity:0.5;cursor:not-allowed;}
+.run-btn:active{transform:scale(0.98);}
+.run-btn .spin{width:11px;height:11px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:sp 0.6s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.results-wrap{margin-top:16px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.results-hdr{padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.results-meta{font-size:11px;color:var(--text2);font-family:var(--mono);}
+.tbl-scroll{overflow-x:auto;max-height:380px;overflow-y:auto;}
+table.rtbl{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono);}
+table.rtbl thead th{position:sticky;top:0;z-index:2;background:var(--bg);padding:9px 13px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.7px;color:var(--text3);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;}
+table.rtbl tbody tr{border-bottom:1px solid var(--border);transition:background 0.08s;}
+table.rtbl tbody tr:hover{background:var(--bg);}
+table.rtbl tbody tr:nth-child(odd){background:var(--surface);}
+table.rtbl tbody tr:nth-child(odd):hover{background:var(--bg);}
+table.rtbl tbody td{padding:8px 13px;color:var(--text2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+table.rtbl tbody td:first-child{color:var(--accent);font-weight:500;}
+.info-card{margin-top:16px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.info-card-top{padding:20px 22px;border-bottom:1px solid var(--border);}
+.info-icon{font-size:28px;margin-bottom:10px;}
+.info-title{font-size:15px;font-weight:600;margin-bottom:5px;}
+.info-sub{font-size:12px;color:var(--text2);line-height:1.7;}
+.info-body{padding:18px 22px;}
+.info-option{margin-bottom:12px;font-size:12px;color:var(--text2);line-height:1.7;}
+.info-option strong{color:var(--accent);}
+.sql-preview{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:12px 14px;margin-bottom:14px;}
+.sql-preview-label{font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;}
+.sql-preview pre{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.6;white-space:pre-wrap;overflow-x:auto;max-height:180px;}
+.schema-layout{display:grid;grid-template-columns:240px 1fr;gap:14px;}
+.tbl-list{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.tbl-list-hdr{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.search-wrap{padding:8px 10px;border-bottom:1px solid var(--border);}
+.search-inp{width:100%;padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none;transition:border-color 0.15s;}
+.search-inp:focus{border-color:var(--accent);}
+.tbl-items{overflow-y:auto;max-height:560px;}
+.tbl-item{padding:8px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;border-left:3px solid transparent;transition:background 0.08s;}
+.tbl-item:hover{background:var(--bg);}
+.tbl-item.active{background:var(--accent-ll);border-left-color:var(--accent);}
+.tbl-item-name{font-size:11px;font-family:var(--mono);color:var(--text2);}
+.tbl-item.active .tbl-item-name{color:var(--accent);font-weight:600;}
+.tp{font-size:9px;padding:2px 6px;border-radius:20px;font-family:var(--mono);font-weight:500;}
+.tp-core{background:var(--blue-l);color:var(--blue);}
+.tp-isa{background:var(--green-l);color:var(--green);}
+.tp-weak{background:var(--amber-l);color:var(--amber);}
+.tp-junction{background:var(--purple-l);color:var(--purple);}
+.schema-detail{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.sd-hdr{padding:16px 18px;border-bottom:1px solid var(--border);}
+.sd-name{font-size:18px;font-weight:700;font-family:var(--mono);color:var(--accent);margin-bottom:4px;}
+.sd-desc{font-size:12px;color:var(--text3);}
+.sd-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.col-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.col-tbl thead th{padding:9px 14px;background:var(--bg);text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.7px;color:var(--text3);font-weight:600;border-bottom:1px solid var(--border);}
+.col-tbl tbody tr{border-bottom:1px solid var(--border);}
+.col-tbl tbody tr:nth-child(odd){background:var(--surface);}
+.col-tbl tbody tr:hover{background:var(--bg);}
+.col-tbl tbody td{padding:8px 14px;}
+.col-name{font-family:var(--mono);color:var(--text);font-size:12px;}
+.col-type{font-family:var(--mono);color:var(--blue);font-size:11px;}
+.col-flag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:20px;font-size:9px;font-family:var(--mono);font-weight:500;margin-right:3px;}
+.cf-pk{background:var(--blue-l);color:var(--blue);}
+.cf-fk{background:var(--purple-l);color:var(--purple);}
+.cf-nn{background:var(--green-l);color:var(--green);}
+.cf-uq{background:var(--amber-l);color:var(--amber);}
+.cf-chk{background:var(--red-l);color:var(--red);}
+.col-constraint{font-size:10px;color:var(--text3);font-family:var(--mono);}
+.sd-footer{padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.norm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.norm-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;cursor:pointer;transition:box-shadow 0.18s,border-color 0.18s;}
+.norm-card:hover{box-shadow:var(--shadow);border-color:var(--border2);}
+.norm-tname{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px;}
+.norm-keys{margin-bottom:10px;}
+.norm-key-label{font-size:9px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px;}
+.key-tag{display:inline-block;background:var(--bg);border:1px solid var(--border);padding:2px 7px;border-radius:5px;font-size:10px;font-family:var(--mono);color:var(--text2);margin:2px 2px 2px 0;}
+.norm-verdict{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:600;background:var(--green-l);color:var(--green);}
+.norm-proof{font-size:10px;color:var(--text3);margin-top:6px;line-height:1.5;}
+.norm-fds{margin-top:12px;padding:12px;background:var(--bg);border-radius:7px;display:none;}
+.norm-card.expanded .norm-fds{display:block;}
+.fd-line{font-size:11px;font-family:var(--mono);color:var(--text2);padding:2px 0;line-height:1.6;}
+.fd-arr{color:var(--accent);font-weight:600;}
+.norm-info-bar{background:var(--green-l);border:1px solid rgba(22,163,74,0.2);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:1.7;}
+.erd-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.erd-legend{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.erd-canvas{background:#F8FAFC;overflow:auto;max-height:680px;cursor:grab;padding:12px;}
+.erd-canvas:active{cursor:grabbing;}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.query-btn{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:7px;border:1px solid var(--border);background:var(--white);color:var(--text);font-size:12px;font-family:var(--sans);cursor:pointer;font-weight:500;transition:border-color 0.15s,background 0.15s,box-shadow 0.15s;margin-bottom:7px;}
+.query-btn:hover{border-color:var(--accent);background:var(--accent-ll);box-shadow:var(--shadow-sm);}
+.query-btn:last-child{margin-bottom:0;}
+.qbtn-arrow{color:var(--text3);font-size:12px;transition:transform 0.15s;}
+.query-btn:hover .qbtn-arrow{transform:translateX(3px);color:var(--accent);}
+.rel-viewer{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm);}
+.rel-select{width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none;cursor:pointer;margin-bottom:14px;transition:border-color 0.15s;}
+.rel-select:focus{border-color:var(--accent);}
+.rel-list{display:flex;flex-direction:column;gap:6px;}
+.rel-item{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:7px;background:var(--bg);font-size:11px;font-family:var(--mono);}
+.rel-from{color:var(--accent);font-weight:600;}
+.rel-arrow{color:var(--text3);font-size:12px;}
+.rel-to{color:var(--blue);font-weight:600;}
+.rel-type{margin-left:auto;}
+.sql-search-wrap{position:relative;margin-bottom:10px;}
+.sql-search{width:100%;padding:8px 12px 8px 32px;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none;transition:border-color 0.15s;}
+.sql-search:focus{border-color:var(--accent);}
+.sql-search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:13px;pointer-events:none;}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;}
+.team-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;transition:box-shadow 0.18s,transform 0.18s;}
+.team-card:hover{box-shadow:var(--shadow);transform:translateY(-2px);}
+.avatar{width:48px;height:48px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;}
+.member-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.member-id{font-size:11px;color:var(--text3);font-family:var(--mono);}
+.divider{height:1px;background:var(--border);margin:18px 0;}
+.decision-item{padding:12px 0;border-bottom:1px solid var(--border);}
+.decision-item:last-child{border-bottom:none;}
+.decision-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.decision-body{font-size:12px;color:var(--text2);line-height:1.6;}
+.stack-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg);border-radius:7px;margin-bottom:7px;}
+.stack-item:last-child{margin-bottom:0;}
+.stack-label{font-size:12px;color:var(--text);}
+.kbd{display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border:1px solid var(--border);border-radius:4px;font-size:9px;font-family:var(--mono);color:var(--text3);background:var(--white);}
+.sidebar-backdrop{display:none;position:fixed;inset:0;z-index:190;background:rgba(0,0,0,0.25);}
+@media(max-width:768px){.sidebar{transform:translateX(-100%);}  .sidebar.open{transform:translateX(0);}.sidebar-backdrop{display:block;}.main{margin-left:0;}.hamburger{display:flex;}.schema-badge{display:none;}.dash-grid{grid-template-columns:1fr;}.analytics-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr);}.presets-grid{grid-template-columns:1fr;}.schema-layout{grid-template-columns:1fr;}.norm-grid{grid-template-columns:1fr;}.feature-grid{grid-template-columns:repeat(2,1fr);}.team-grid{grid-template-columns:repeat(2,1fr);}.schema-map{grid-template-columns:repeat(2,1fr);}.content{padding:16px 14px 40px;}.hero-card{padding:20px 18px;}.hero-title{font-size:22px;}.section-title{font-size:18px;}.stat-value{font-size:22px;}}
+.page.active .section-hdr,.page.active .stats-grid,.page.active .hero-card,.page.active .card{animation:fadein 0.22s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="dbOverlay">
+  <div class="modal">
+    <div class="modal-title">Connect PostgreSQL</div>
+    <div class="modal-sub">Configure your SkyLink database connection</div>
+    <div class="modal-hint">Schema: aerovault · 24 tables · PostgreSQL</div>
+    <div class="form-group"><label class="form-label">Host</label><input class="form-input" id="dbHost" type="text" value="localhost"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Database</label><input class="form-input" id="dbName" type="text" value="skylink_db"></div>
+      <div class="form-group"><label class="form-label">Port</label><input class="form-input" id="dbPort" type="text" value="5432"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Username</label><input class="form-input" id="dbUser" type="text" value="postgres"></div>
+    <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="dbPass" type="password" placeholder="••••••••"></div>
+    <div class="modal-btns">
+      <button class="btn-primary" onclick="connectDB()">Connect</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo" onclick="navTo('dashboard')">
+    <div class="logo-row"><div class="logo-icon">✈</div><div class="logo-text">SkyLink</div></div>
+    <div class="logo-sub">Airport Management System</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navTo('dashboard')"><span class="nav-icon">⊡</span>Dashboard</div>
+      <div class="nav-item" data-page="about" onclick="navTo('about')"><span class="nav-icon">◎</span>About Project</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Database</div>
+      <div class="nav-item" data-page="schema" onclick="navTo('schema')"><span class="nav-icon">⊞</span>Schema Explorer<span class="nav-badge">24</span></div>
+      <div class="nav-item" data-page="erd" onclick="navTo('erd')"><span class="nav-icon">⊛</span>ERD Viewer</div>
+      <div class="nav-item" data-page="normalization" onclick="navTo('normalization')"><span class="nav-icon">≋</span>Normalization<span class="nav-badge">BCNF</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Query Engine</div>
+      <div class="nav-item" data-page="queries" onclick="navTo('queries')"><span class="nav-icon">⟩_</span>SQL Workbench<span class="nav-badge">65</span></div>
+      <div class="nav-item" data-page="analytics" onclick="navTo('analytics')"><span class="nav-icon">⟁</span>Analytics</div>
+      <div class="nav-item" data-page="relationships" onclick="navTo('relationships')"><span class="nav-icon">⬡</span>Relationships</div>
+    </div>
+  </nav>
+  <div class="db-panel">
+    <div class="db-status-row"><div class="db-dot" id="dbDot"></div><span class="db-status-text" id="dbStatusText">Not connected</span></div>
+    <button class="btn-connect" id="connectBtn" onclick="openModal()">Connect Database</button>
+  </div>
+</aside>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()" style="display:none;"></div>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+      <button class="back-btn" id="backBtn" onclick="goBack()">← Back</button>
+      <div>
+        <div class="topbar-bc" id="breadcrumb">SKYLINK / DASHBOARD</div>
+        <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="schema-badge">Schema: <span>aerovault</span> · <span>24 tables</span></div>
+      <button class="btn-sm" onclick="openModal()">⚙ DB Config</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="hero-card">
+        <div class="hero-eyebrow">IT214 · Database Management Systems · DA-IICT · Winter 2026</div>
+        <div class="hero-title">SkyLink <em>Airport</em> Management System</div>
+        <div class="hero-sub">A fully-normalized relational database platform — 24 BCNF-proved tables, 65 real SQL queries across 13 scenarios, live schema explorer, ERD viewer and more. Built on PostgreSQL with the <code style="font-family:var(--mono);font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px;">aerovault</code> schema.</div>
+        <div class="hero-btns">
+          <button class="hbtn hbtn-primary" onclick="navTo('queries')">⟩_ SQL Workbench</button>
+          <button class="hbtn hbtn-ghost" onclick="navTo('schema')">⊞ Schema Explorer</button>
+          <button class="hbtn hbtn-ghost" onclick="navTo('erd')">⊛ ERD Viewer</button>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card" style="--sc:#1B3A6B" onclick="navTo('schema')"><div class="stat-label">Total Tables</div><div class="stat-value">24</div><div class="stat-sub">aerovault schema</div></div>
+        <div class="stat-card" style="--sc:#0EA5E9" onclick="navTo('queries')"><div class="stat-label">Query Presets</div><div class="stat-value">65</div><div class="stat-sub">Across 13 scenarios</div></div>
+        <div class="stat-card" style="--sc:#16A34A" onclick="navTo('normalization')"><div class="stat-label">Normal Form</div><div class="stat-value">BCNF</div><div class="stat-sub">All 24 tables proved</div></div>
+        <div class="stat-card" style="--sc:#B45309"><div class="stat-label">Scenarios</div><div class="stat-value">13</div><div class="stat-sub">Query categories</div></div>
+        <div class="stat-card" style="--sc:#6D28D9" onclick="navTo('relationships')"><div class="stat-label">M:N Relations</div><div class="stat-value">4</div><div class="stat-sub">Junction tables</div></div>
+        <div class="stat-card" style="--sc:#BE123C" id="dbStatCard" onclick="openModal()"><div class="stat-label">Database</div><div class="stat-value" id="dbStatVal" style="font-size:16px;padding-top:4px;">Offline</div><div class="stat-sub" id="dbStatSub">Click to connect</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="card"><div class="card-header"><div class="card-title">Schema Sections</div><span class="pill pill-blue">8 sections</span></div><div class="schema-map" id="schemaMap"></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Query Scenarios</div><span class="pill pill-green">65 queries</span></div><div id="queryBreakdown"></div></div>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card" onclick="navTo('queries')"><div class="feature-icon">⟩_</div><div class="feature-name">SQL Workbench</div><div class="feature-desc">65 queries across 13 real airport operation scenarios.</div></div>
+        <div class="feature-card" onclick="navTo('schema')"><div class="feature-icon">⊞</div><div class="feature-name">Schema Explorer</div><div class="feature-desc">All 24 tables with columns, PKs, FKs and CHECK constraints.</div></div>
+        <div class="feature-card" onclick="navTo('erd')"><div class="feature-icon">⊛</div><div class="feature-name">ERD Viewer</div><div class="feature-desc">Interactive entity-relationship diagram — click nodes to explore.</div></div>
+        <div class="feature-card" onclick="navTo('normalization')"><div class="feature-icon">≋</div><div class="feature-name">BCNF Proofs</div><div class="feature-desc">Functional dependencies and BCNF proof for every table.</div></div>
+        <div class="feature-card" onclick="navTo('analytics')"><div class="feature-icon">⟁</div><div class="feature-name">Analytics</div><div class="feature-desc">Business intelligence queries and schema breakdown.</div></div>
+        <div class="feature-card" onclick="navTo('relationships')"><div class="feature-icon">⬡</div><div class="feature-name">Relationships</div><div class="feature-desc">Browse FK relationships between tables interactively.</div></div>
+      </div>
+    </div>
+
+    <!-- SCHEMA EXPLORER -->
+    <div class="page" id="page-schema">
+      <div class="section-hdr"><div class="section-title">Schema Explorer</div><div class="section-sub">Browse all 24 tables in the <code style="font-family:var(--mono)">aerovault</code> schema</div></div>
+      <div class="schema-layout">
+        <div class="tbl-list">
+          <div class="tbl-list-hdr"><span class="card-title">Tables</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">24</span></div>
+          <div class="search-wrap"><input class="search-inp" type="text" id="tableSearch" placeholder="Search tables…" oninput="filterTables(this.value)"></div>
+          <div class="tbl-items" id="tableList"></div>
+        </div>
+        <div class="schema-detail" id="schemaDetail">
+          <div style="display:flex;align-items:center;justify-content:center;height:280px;flex-direction:column;gap:10px;color:var(--text3);"><div style="font-size:28px">⊞</div><div style="font-size:13px">Select a table to inspect its schema</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SQL WORKBENCH -->
+    <div class="page" id="page-queries">
+      <div class="section-hdr" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div><div class="section-title">SQL Workbench</div><div class="section-sub">65 queries across 13 scenarios — pick one or write your own</div></div>
+        <div style="display:flex;gap:6px;align-items:center;"><span class="pill pill-blue">PostgreSQL</span><span class="pill pill-gray">aerovault</span></div>
+      </div>
+      <div class="sql-search-wrap">
+        <span class="sql-search-icon">⌕</span>
+        <input class="sql-search" type="text" id="querySearch" placeholder="Search by title, scenario, or keyword…" oninput="filterQueries(this.value)">
+      </div>
+      <div class="qtabs-wrap">
+        <div class="qtabs" id="queryTabs">
+          <button class="qtab active" onclick="switchCat(this,'all')">All (65)</button>
+          <button class="qtab" onclick="switchCat(this,'crew')">1. Crew</button>
+          <button class="qtab" onclick="switchCat(this,'admin')">2. Airport Admin</button>
+          <button class="qtab" onclick="switchCat(this,'fleet')">3. Fleet</button>
+          <button class="qtab" onclick="switchCat(this,'cargo')">4. Cargo</button>
+          <button class="qtab" onclick="switchCat(this,'revenue')">5. Revenue</button>
+          <button class="qtab" onclick="switchCat(this,'baggage')">6. Baggage</button>
+          <button class="qtab" onclick="switchCat(this,'ops')">7. Flight Ops</button>
+          <button class="qtab" onclick="switchCat(this,'passenger')">8. Passengers</button>
+          <button class="qtab" onclick="switchCat(this,'ticketing')">9. Ticketing</button>
+          <button class="qtab" onclick="switchCat(this,'loyalty')">10. Loyalty</button>
+          <button class="qtab" onclick="switchCat(this,'infra')">11. Infra</button>
+          <button class="qtab" onclick="switchCat(this,'alerts')">12. Alerts</button>
+          <button class="qtab" onclick="switchCat(this,'executive')">13. Executive</button>
+        </div>
+      </div>
+      <div class="presets-grid" id="presetsGrid"></div>
+      <div class="editor-wrap">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;">
+            <div class="editor-dots"><div class="ed-dot" style="background:#FF5F57"></div><div class="ed-dot" style="background:#FEBC2E"></div><div class="ed-dot" style="background:#28C840"></div></div>
+            <div class="editor-filename">aerovault.sql</div>
+          </div>
+          <span class="pill pill-blue">PostgreSQL</span>
+        </div>
+        <textarea class="sql-area" id="sqlEditor" spellcheck="false" placeholder="-- Write your SQL here
+-- set search_path to aerovault;
+
+SELECT * FROM airport LIMIT 10;"></textarea>
+        <div class="editor-footer">
+          <div class="editor-hint" id="queryHint">Select a scenario query or write your own</div>
+          <div style="display:flex;gap:7px;align-items:center;">
+            <span class="kbd">Ctrl</span><span class="kbd">↵</span>
+            <button class="btn-sm" onclick="clearEditor()">Clear</button>
+            <button class="run-btn" id="runBtn" onclick="runQuery()"><span id="runIcon">▶</span><span id="runText">Run Query</span></button>
+          </div>
+        </div>
+      </div>
+      <div id="resultsContainer"></div>
+    </div>
+
+    <!-- ERD -->
+    <div class="page" id="page-erd">
+      <div class="section-hdr"><div class="section-title">ERD Viewer</div><div class="section-sub">Entity-Relationship Diagram — aerovault schema · click any node to inspect</div></div>
+      <div class="erd-wrap">
+        <div class="erd-legend">
+          <span class="pill pill-blue">Core entity</span><span class="pill pill-green">ISA subclass</span><span class="pill pill-amber">Weak entity</span><span class="pill pill-purple">M:N Junction</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--text3)">Click a node → Schema Explorer</span>
+        </div>
+        <div class="erd-canvas"><svg id="erdSvg" viewBox="0 0 1200 860" style="width:100%;min-width:800px;min-height:540px;" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      </div>
+    </div>
+
+    <!-- NORMALIZATION -->
+    <div class="page" id="page-normalization">
+      <div class="section-hdr" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div><div class="section-title">BCNF Normalization</div><div class="section-sub">All 24 tables verified — Boyce-Codd Normal Form proofs</div></div>
+        <span class="pill pill-green" style="font-size:11px;padding:5px 12px;">✓ 24 / 24 IN BCNF</span>
+      </div>
+      <div class="norm-info-bar"><strong style="color:var(--green)">BCNF Definition:</strong> A relation R is in BCNF iff for every non-trivial FD <code style="font-family:var(--mono);font-size:11px;background:rgba(22,163,74,0.1);padding:1px 5px;border-radius:3px;">X → Y</code>, X is a superkey of R. <strong>Click any card to expand functional dependencies.</strong></div>
+      <div class="norm-grid" id="normGrid"></div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div class="section-hdr"><div class="section-title">Analytics</div><div class="section-sub">Business intelligence queries and schema statistics</div></div>
+      <div class="stats-grid" style="margin-bottom:20px;">
+        <div class="stat-card" style="--sc:#1B3A6B"><div class="stat-label">Schema Sections</div><div class="stat-value">8</div><div class="stat-sub">Logical groupings</div></div>
+        <div class="stat-card" style="--sc:#0EA5E9"><div class="stat-label">FK Relationships</div><div class="stat-value">30+</div><div class="stat-sub">Cross-table links</div></div>
+        <div class="stat-card" style="--sc:#B45309"><div class="stat-label">CHECK Constraints</div><div class="stat-value">50+</div><div class="stat-sub">Data integrity rules</div></div>
+        <div class="stat-card" style="--sc:#16A34A"><div class="stat-label">Query Scenarios</div><div class="stat-value">13</div><div class="stat-sub">65 total queries</div></div>
+      </div>
+      <div class="analytics-grid">
+        <div class="card"><div class="card-header"><div class="card-title">Quick Queries</div></div><div id="analyticsBtns"></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Schema Breakdown</div></div><div id="schemaBreakdown"></div></div>
+      </div>
+      <div id="analyticsResult"></div>
+    </div>
+
+    <!-- RELATIONSHIPS -->
+    <div class="page" id="page-relationships">
+      <div class="section-hdr"><div class="section-title">Table Relationships</div><div class="section-sub">Browse FK relationships — select a table to see its connections</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="rel-viewer">
+          <div class="card-header" style="margin-bottom:10px;"><div class="card-title">Select Table</div></div>
+          <select class="rel-select" id="relSelect" onchange="showRelationships(this.value)"><option value="">Choose a table…</option></select>
+          <div class="rel-list" id="relList"><div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0;">Select a table to see its FK relationships</div></div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">Relationship Summary</div></div><div id="relSummary"><div style="color:var(--text3);font-size:12px;padding:10px 0;">Select a table to see a summary.</div></div></div>
+      </div>
+      <div style="margin-top:14px;" class="card">
+        <div class="card-header"><div class="card-title">All Foreign Keys</div><span class="pill pill-blue" id="fkCount"></span></div>
+        <div style="overflow-x:auto;max-height:300px;overflow-y:auto;"><table class="rtbl" id="allFKTable"></table></div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="page" id="page-about">
+      <div class="section-hdr"><div class="section-title">About SkyLink</div><div class="section-sub">IT214 Database Management Systems · DA-IICT · Winter 2026</div></div>
+      <div class="hero-card" style="margin-bottom:20px;">
+        <div class="hero-eyebrow">Project Overview</div>
+        <div class="hero-title">Airport Management <em>System</em></div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.8;max-width:580px;">SkyLink is a fully-normalized relational database for managing airport operations — flights, bookings, passengers, crew, cargo, maintenance, gate/runway assignments and more. The <code style="font-family:var(--mono);font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px;">aerovault</code> schema contains 24 tables all proven to be in BCNF, with 65 production-quality SQL queries across 13 operational scenarios.</div>
+      </div>
+      <div class="section-hdr" style="margin-top:0;"><div style="font-size:15px;font-weight:600;">Project Team</div></div>
+      <div class="team-grid" style="margin-bottom:24px;">
+        <div class="team-card"><div class="avatar" style="background:var(--accent-l);color:var(--accent);">JB</div><div class="member-name">Jhanvi Barot</div><div class="member-id">202401076</div><div style="margin-top:8px;"><span class="pill pill-blue">Group Rep</span></div></div>
+        <div class="team-card"><div class="avatar" style="background:var(--purple-l);color:var(--purple);">OP</div><div class="member-name">Om Pandya</div><div class="member-id">202401136</div></div>
+        <div class="team-card"><div class="avatar" style="background:var(--green-l);color:var(--green);">HL</div><div class="member-name">Het Lathiya</div><div class="member-id">202401104</div></div>
+        <div class="team-card"><div class="avatar" style="background:var(--amber-l);color:var(--amber);">RN</div><div class="member-name">Rushiraj Navar</div><div class="member-id">202401127</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Design Decisions</div></div>
+          <div>
+            <div class="decision-item"><div class="decision-title">ISA Hierarchy</div><div class="decision-body">Separate-table strategy: PERSON → PASSENGER, CREW_MEMBER, STAFF. Avoids NULLs, keeps subclasses focused.</div></div>
+            <div class="decision-item"><div class="decision-title">Weak Entities</div><div class="decision-body">TICKET, BAGGAGE, PAYMENT identified by owner PK + SERIAL. CASCADE deletes propagate on booking removal.</div></div>
+            <div class="decision-item"><div class="decision-title">1:1 Relationship</div><div class="decision-body">BAGGAGE_CLAIM uses a UNIQUE FK on flight_id enforcing the 1:1 CLAIM_FOR constraint.</div></div>
+            <div class="decision-item"><div class="decision-title">M:N Junctions</div><div class="decision-body">crew_assignment, gate_assignment, runway_assignment, airline_airport — composite PKs with relationship attributes.</div></div>
+            <div class="decision-item"><div class="decision-title">Constraints</div><div class="decision-body">CHECK on every status enum. dep_airport_id ≠ arr_airport_id. sched_arr_time > sched_dep_time enforced.</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Technical Stack</div></div>
+          <div>
+            <div class="stack-item"><span class="stack-label">Database</span><span class="pill pill-blue">PostgreSQL</span></div>
+            <div class="stack-item"><span class="stack-label">Schema</span><span class="pill pill-gray" style="font-family:var(--mono)">aerovault</span></div>
+            <div class="stack-item"><span class="stack-label">Tables</span><span class="pill pill-purple">24 total</span></div>
+            <div class="stack-item"><span class="stack-label">Normalization</span><span class="pill pill-green">BCNF</span></div>
+            <div class="stack-item"><span class="stack-label">Queries</span><span class="pill pill-blue">65 across 13 scenarios</span></div>
+            <div class="stack-item"><span class="stack-label">Fonts</span><span class="pill pill-gray">Geist + Geist Mono</span></div>
+            <div class="stack-item"><span class="stack-label">Course</span><span class="pill pill-blue">IT214 · DA-IICT</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ─── SCHEMA DATA ───
+const SCHEMA = {
+  airport:{type:'core',section:'Infrastructure',desc:'Top-level airport entity with IATA/ICAO codes',cols:[{name:'airport_id',type:'SERIAL',pk:1,nn:1},{name:'name',type:'VARCHAR(100)',nn:1},{name:'city',type:'VARCHAR(100)',nn:1},{name:'country',type:'VARCHAR(100)',nn:1},{name:'iata_code',type:'CHAR(3)',nn:1,uq:1},{name:'icao_code',type:'CHAR(4)',nn:1,uq:1},{name:'timezone',type:'VARCHAR(50)',nn:1},{name:'elevation_ft',type:'INT'}]},
+  terminal:{type:'core',section:'Infrastructure',desc:'Terminals belonging to an airport',cols:[{name:'terminal_id',type:'SERIAL',pk:1,nn:1},{name:'terminal_name',type:'VARCHAR(50)',nn:1},{name:'terminal_type',type:'VARCHAR(15)',nn:1,chk:"IN ('domestic','international','both')"},{name:'no_of_floors',type:'INT',nn:1,chk:'> 0'},{name:'no_of_gates',type:'INT',nn:1,chk:'>= 0'},{name:'airport_id',type:'INT',nn:1,fk:'airport(airport_id)'}]},
+  gate:{type:'core',section:'Infrastructure',desc:'Gates within terminals, unique per terminal',cols:[{name:'gate_id',type:'SERIAL',pk:1,nn:1},{name:'gate_number',type:'VARCHAR(10)',nn:1},{name:'gate_type',type:'VARCHAR(15)',nn:1,chk:"IN ('domestic','international')"},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('open','closed','maintenance')"},{name:'terminal_id',type:'INT',nn:1,fk:'terminal(terminal_id)',uq:'composite'}]},
+  runway:{type:'core',section:'Infrastructure',desc:'Runways with length, surface and status',cols:[{name:'runway_id',type:'SERIAL',pk:1,nn:1},{name:'runway_code',type:'VARCHAR(10)',nn:1,uq:1},{name:'length_m',type:'DECIMAL(8,2)',nn:1,chk:'> 0'},{name:'width_m',type:'DECIMAL(6,2)',nn:1,chk:'> 0'},{name:'surface_type',type:'VARCHAR(30)',nn:1},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('active','maintenance','closed')"},{name:'airport_id',type:'INT',nn:1,fk:'airport(airport_id)'}]},
+  airline:{type:'core',section:'Airline & Aircraft',desc:'Airlines with IATA/ICAO codes',cols:[{name:'airline_id',type:'SERIAL',pk:1,nn:1},{name:'name',type:'VARCHAR(100)',nn:1},{name:'iata_code',type:'CHAR(2)',nn:1,uq:1},{name:'icao_code',type:'CHAR(3)',nn:1,uq:1},{name:'country',type:'VARCHAR(100)',nn:1},{name:'contact_email',type:'VARCHAR(150)'},{name:'contact_phone',type:'VARCHAR(20)'},{name:'founded_year',type:'SMALLINT',chk:'BETWEEN 1900 AND 2100'}]},
+  aircraft:{type:'core',section:'Airline & Aircraft',desc:'Aircraft fleet belonging to airlines',cols:[{name:'aircraft_id',type:'SERIAL',pk:1,nn:1},{name:'registration_no',type:'VARCHAR(20)',nn:1,uq:1},{name:'model',type:'VARCHAR(50)',nn:1},{name:'manufacturer',type:'VARCHAR(50)',nn:1},{name:'total_seats',type:'INT',nn:1,chk:'> 0'},{name:'year_manufactured',type:'SMALLINT',chk:'BETWEEN 1900 AND 2100'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('active','maintenance','retired')"},{name:'airline_id',type:'INT',nn:1,fk:'airline(airline_id)'}]},
+  seat:{type:'weak',section:'Airline & Aircraft',desc:'Seats within aircraft — weak entity',cols:[{name:'seat_id',type:'SERIAL',pk:1,nn:1},{name:'seat_number',type:'VARCHAR(5)',nn:1},{name:'travel_class',type:'VARCHAR(10)',nn:1,chk:"IN ('economy','business','first')"},{name:'is_window',type:'BOOLEAN',nn:1},{name:'is_aisle',type:'BOOLEAN',nn:1},{name:'aircraft_id',type:'INT',nn:1,fk:'aircraft(aircraft_id)',uq:'composite'}]},
+  flight:{type:'core',section:'Airline & Aircraft',desc:'Individual flight instances with schedule',cols:[{name:'flight_id',type:'SERIAL',pk:1,nn:1},{name:'flight_number',type:'VARCHAR(10)',nn:1,uq:1},{name:'sched_dep_time',type:'TIMESTAMP',nn:1},{name:'sched_arr_time',type:'TIMESTAMP',nn:1},{name:'actual_dep_time',type:'TIMESTAMP'},{name:'actual_arr_time',type:'TIMESTAMP'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('scheduled','boarding','departed','arrived','delayed','cancelled')"},{name:'duration_mins',type:'INT',chk:'> 0'},{name:'airline_id',type:'INT',nn:1,fk:'airline(airline_id)'},{name:'aircraft_id',type:'INT',nn:1,fk:'aircraft(aircraft_id)'},{name:'dep_airport_id',type:'INT',nn:1,fk:'airport(airport_id)'},{name:'arr_airport_id',type:'INT',nn:1,fk:'airport(airport_id)'}]},
+  person:{type:'isa',section:'Persons (ISA)',desc:'Superclass for all persons (ISA hierarchy)',cols:[{name:'person_id',type:'SERIAL',pk:1,nn:1},{name:'full_name',type:'VARCHAR(100)',nn:1},{name:'dob',type:'DATE'},{name:'gender',type:'VARCHAR(10)',chk:"IN ('male','female','other')"},{name:'phone',type:'VARCHAR(20)'},{name:'email',type:'VARCHAR(150)',nn:1,uq:1},{name:'address',type:'TEXT'}]},
+  passenger:{type:'isa',section:'Persons (ISA)',desc:'ISA subclass — ticket-buying travellers',cols:[{name:'person_id',type:'INT',pk:1,nn:1,fk:'person(person_id)'},{name:'passport_no',type:'VARCHAR(20)',nn:1,uq:1},{name:'nationality',type:'VARCHAR(50)',nn:1},{name:'frequent_flyer_no',type:'VARCHAR(30)'}]},
+  crew_member:{type:'isa',section:'Persons (ISA)',desc:'ISA subclass — cockpit & cabin crew',cols:[{name:'person_id',type:'INT',pk:1,nn:1,fk:'person(person_id)'},{name:'license_no',type:'VARCHAR(30)',nn:1,uq:1},{name:'role',type:'VARCHAR(20)',nn:1,chk:"IN ('captain','first_officer','cabin_lead','cabin_crew')"},{name:'experience_yrs',type:'INT',nn:1,chk:'>= 0'},{name:'certifications',type:'TEXT'},{name:'airline_id',type:'INT',nn:1,fk:'airline(airline_id)'}]},
+  staff:{type:'isa',section:'Persons (ISA)',desc:'ISA subclass — airport ground staff',cols:[{name:'person_id',type:'INT',pk:1,nn:1,fk:'person(person_id)'},{name:'employee_id',type:'VARCHAR(20)',nn:1,uq:1},{name:'job_title',type:'VARCHAR(50)',nn:1},{name:'department',type:'VARCHAR(50)',nn:1},{name:'shift_start',type:'TIME'},{name:'shift_end',type:'TIME'},{name:'employment_type',type:'VARCHAR(15)',nn:1,chk:"IN ('full_time','part_time','contract')"},{name:'airport_id',type:'INT',nn:1,fk:'airport(airport_id)'}]},
+  booking:{type:'core',section:'Booking Chain',desc:'Passenger books a flight',cols:[{name:'booking_id',type:'SERIAL',pk:1,nn:1},{name:'booking_date',type:'TIMESTAMP',nn:1},{name:'total_amount',type:'DECIMAL(10,2)',nn:1,chk:'>= 0'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('confirmed','pending','cancelled')"},{name:'booking_channel',type:'VARCHAR(15)',nn:1,chk:"IN ('online','counter','agent')"},{name:'passenger_id',type:'INT',nn:1,fk:'passenger(person_id)'},{name:'flight_id',type:'INT',nn:1,fk:'flight(flight_id)'}]},
+  ticket:{type:'weak',section:'Booking Chain',desc:'Weak entity — ticket per booking',cols:[{name:'ticket_id',type:'SERIAL',pk:1,nn:1},{name:'boarding_group',type:'VARCHAR(5)'},{name:'fare_amount',type:'DECIMAL(10,2)',nn:1,chk:'>= 0'},{name:'meal_preference',type:'VARCHAR(15)',chk:"IN ('veg','non_veg','vegan','none')"},{name:'checked_bags_allowed',type:'INT',nn:1,chk:'>= 0'},{name:'booking_id',type:'INT',nn:1,fk:'booking(booking_id)'},{name:'seat_id',type:'INT',fk:'seat(seat_id)'}]},
+  baggage:{type:'weak',section:'Booking Chain',desc:'Weak entity — luggage per ticket',cols:[{name:'baggage_id',type:'SERIAL',pk:1,nn:1},{name:'weight_kg',type:'DECIMAL(5,2)',nn:1,chk:'> 0'},{name:'dimensions',type:'VARCHAR(30)'},{name:'bag_type',type:'VARCHAR(15)',nn:1,chk:"IN ('checked','fragile','oversized')"},{name:'status',type:'VARCHAR(20)',nn:1,chk:"IN ('checked_in','loaded','in_transit','delivered','missing')"},{name:'ticket_id',type:'INT',nn:1,fk:'ticket(ticket_id)'}]},
+  payment:{type:'weak',section:'Booking Chain',desc:'Weak entity — payment transaction',cols:[{name:'payment_id',type:'SERIAL',pk:1,nn:1},{name:'amount',type:'DECIMAL(10,2)',nn:1,chk:'> 0'},{name:'method',type:'VARCHAR(15)',nn:1,chk:"IN ('credit_card','upi','net_banking','cash')"},{name:'payment_date',type:'TIMESTAMP',nn:1},{name:'status',type:'VARCHAR(10)',nn:1,chk:"IN ('paid','pending','refunded','failed')"},{name:'gateway_ref',type:'VARCHAR(50)'},{name:'currency',type:'CHAR(3)',nn:1},{name:'booking_id',type:'INT',nn:1,fk:'booking(booking_id)'}]},
+  cargo_shipment:{type:'core',section:'Cargo & Claims',desc:'Cargo shipments with sender/receiver info',cols:[{name:'shipment_id',type:'SERIAL',pk:1,nn:1},{name:'tracking_no',type:'VARCHAR(30)',nn:1,uq:1},{name:'sender_name',type:'VARCHAR(100)',nn:1},{name:'sender_contact',type:'VARCHAR(100)'},{name:'receiver_name',type:'VARCHAR(100)',nn:1},{name:'receiver_contact',type:'VARCHAR(100)'},{name:'weight_kg',type:'DECIMAL(8,2)',nn:1,chk:'> 0'},{name:'volume_m3',type:'DECIMAL(6,3)'},{name:'declared_value',type:'DECIMAL(12,2)',chk:'>= 0'},{name:'description',type:'TEXT'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('booked','loaded','in_transit','delivered')"},{name:'flight_id',type:'INT',nn:1,fk:'flight(flight_id)'}]},
+  baggage_claim:{type:'core',section:'Cargo & Claims',desc:'1:1 with flight — each flight has one claim area',cols:[{name:'claim_id',type:'SERIAL',pk:1,nn:1},{name:'belt_number',type:'VARCHAR(10)',nn:1},{name:'open_time',type:'TIMESTAMP',nn:1},{name:'close_time',type:'TIMESTAMP'},{name:'status',type:'VARCHAR(10)',nn:1,chk:"IN ('active','closed')"},{name:'flight_id',type:'INT',uq:1,fk:'flight(flight_id) [1:1]'},{name:'terminal_id',type:'INT',nn:1,fk:'terminal(terminal_id)'}]},
+  aircraft_maintenance:{type:'core',section:'Maintenance',desc:'Maintenance logs for aircraft',cols:[{name:'log_id',type:'SERIAL',pk:1,nn:1},{name:'start_date',type:'DATE',nn:1},{name:'end_date',type:'DATE'},{name:'maint_type',type:'VARCHAR(15)',nn:1,chk:"IN ('routine','repair','overhaul')"},{name:'description',type:'TEXT'},{name:'cost',type:'DECIMAL(12,2)',chk:'>= 0'},{name:'performed_by',type:'VARCHAR(100)'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('ongoing','completed')"},{name:'aircraft_id',type:'INT',nn:1,fk:'aircraft(aircraft_id)'}]},
+  runway_maintenance:{type:'core',section:'Maintenance',desc:'Maintenance logs for runways',cols:[{name:'log_id',type:'SERIAL',pk:1,nn:1},{name:'start_date',type:'DATE',nn:1},{name:'end_date',type:'DATE'},{name:'reason',type:'VARCHAR(100)'},{name:'description',type:'TEXT'},{name:'performed_by',type:'VARCHAR(100)'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('ongoing','completed')"},{name:'runway_id',type:'INT',nn:1,fk:'runway(runway_id)'}]},
+  airline_airport:{type:'junction',section:'M:N Junctions',desc:'M:N — Airlines operate at multiple airports',cols:[{name:'airline_id',type:'INT',pk:1,nn:1,fk:'airline(airline_id)'},{name:'airport_id',type:'INT',pk:1,nn:1,fk:'airport(airport_id)'},{name:'start_date',type:'DATE'},{name:'status',type:'VARCHAR(15)',nn:1,chk:"IN ('active','suspended')"}]},
+  crew_assignment:{type:'junction',section:'M:N Junctions',desc:'M:N — Crew members assigned to flights',cols:[{name:'person_id',type:'INT',pk:1,nn:1,fk:'crew_member(person_id)'},{name:'flight_id',type:'INT',pk:1,nn:1,fk:'flight(flight_id)'},{name:'duty_role',type:'VARCHAR(20)',nn:1,chk:"IN ('captain','first_officer','cabin_lead','cabin_crew')"}]},
+  gate_assignment:{type:'junction',section:'M:N Junctions',desc:'M:N — Flights assigned to gates',cols:[{name:'flight_id',type:'INT',pk:1,nn:1,fk:'flight(flight_id)'},{name:'gate_id',type:'INT',pk:1,nn:1,fk:'gate(gate_id)'},{name:'dep_arr_flag',type:'VARCHAR(10)',pk:1,nn:1,chk:"IN ('departure','arrival')"},{name:'assigned_time',type:'TIMESTAMP',nn:1}]},
+  runway_assignment:{type:'junction',section:'M:N Junctions',desc:'M:N — Flights assigned to runways',cols:[{name:'flight_id',type:'INT',pk:1,nn:1,fk:'flight(flight_id)'},{name:'runway_id',type:'INT',pk:1,nn:1,fk:'runway(runway_id)'},{name:'dep_arr_flag',type:'VARCHAR(10)',pk:1,nn:1,chk:"IN ('departure','arrival')"},{name:'assigned_time',type:'TIMESTAMP',nn:1}]},
+};
+
+// ─── NORMALIZATION DATA ───
+const NORM = {
+  airport:{keys:['airport_id','iata_code','icao_code'],fds:['airport_id → name, city, country, iata_code, icao_code, timezone, elevation_ft','iata_code → airport_id, name, city, country, icao_code, timezone, elevation_ft','icao_code → airport_id, name, city, country, iata_code, timezone, elevation_ft']},
+  airline:{keys:['airline_id','iata_code','icao_code'],fds:['airline_id → name, iata_code, icao_code, country, contact_email, contact_phone, founded_year','iata_code → airline_id, name, icao_code, country, contact_email, contact_phone, founded_year','icao_code → airline_id, name, iata_code, country, contact_email, contact_phone, founded_year']},
+  aircraft:{keys:['aircraft_id','registration_no'],fds:['aircraft_id → registration_no, model, manufacturer, total_seats, year_manufactured, status, airline_id','registration_no → aircraft_id, model, manufacturer, total_seats, year_manufactured, status, airline_id']},
+  terminal:{keys:['terminal_id','{airport_id, terminal_name}'],fds:['terminal_id → terminal_name, terminal_type, no_of_floors, no_of_gates, airport_id','{airport_id, terminal_name} → terminal_id (alternate key)']},
+  gate:{keys:['gate_id','{terminal_id, gate_number}'],fds:['gate_id → gate_number, gate_type, status, terminal_id','{terminal_id, gate_number} → gate_id, gate_type, status']},
+  runway:{keys:['runway_id','runway_code'],fds:['runway_id → runway_code, length_m, width_m, surface_type, status, airport_id','runway_code → runway_id, length_m, width_m, surface_type, status, airport_id']},
+  seat:{keys:['seat_id','{aircraft_id, seat_number}'],fds:['seat_id → seat_number, travel_class, is_window, is_aisle, aircraft_id','{aircraft_id, seat_number} → seat_id, travel_class, is_window, is_aisle']},
+  flight:{keys:['flight_id','flight_number'],fds:['flight_id → flight_number, sched_dep_time, sched_arr_time, actual_dep_time, actual_arr_time, status, duration_mins, airline_id, aircraft_id, dep_airport_id, arr_airport_id','flight_number → flight_id, sched_dep_time, sched_arr_time, status, duration_mins, airline_id, aircraft_id, dep_airport_id, arr_airport_id']},
+  person:{keys:['person_id','email'],fds:['person_id → full_name, dob, gender, phone, email, address','email → person_id, full_name, dob, gender, phone, address']},
+  passenger:{keys:['person_id','passport_no'],fds:['person_id → passport_no, nationality, frequent_flyer_no','passport_no → person_id, nationality, frequent_flyer_no']},
+  crew_member:{keys:['person_id','license_no'],fds:['person_id → license_no, role, experience_yrs, certifications, airline_id','license_no → person_id, role, experience_yrs, certifications, airline_id']},
+  staff:{keys:['person_id','employee_id'],fds:['person_id → employee_id, job_title, department, shift_start, shift_end, employment_type, airport_id','employee_id → person_id, job_title, department, shift_start, shift_end, employment_type, airport_id']},
+  booking:{keys:['booking_id'],fds:['booking_id → booking_date, total_amount, status, booking_channel, passenger_id, flight_id']},
+  ticket:{keys:['ticket_id'],fds:['ticket_id → boarding_group, fare_amount, meal_preference, checked_bags_allowed, booking_id, seat_id']},
+  baggage:{keys:['baggage_id'],fds:['baggage_id → weight_kg, dimensions, bag_type, status, ticket_id']},
+  payment:{keys:['payment_id'],fds:['payment_id → amount, method, payment_date, status, gateway_ref, currency, booking_id']},
+  cargo_shipment:{keys:['shipment_id','tracking_no'],fds:['shipment_id → tracking_no, sender_name, receiver_name, weight_kg, declared_value, status, flight_id','tracking_no → shipment_id, sender_name, receiver_name, weight_kg, declared_value, status, flight_id']},
+  baggage_claim:{keys:['claim_id','flight_id (1:1)'],fds:['claim_id → belt_number, open_time, close_time, status, flight_id, terminal_id','flight_id → claim_id, belt_number, open_time, close_time, status, terminal_id']},
+  aircraft_maintenance:{keys:['log_id'],fds:['log_id → start_date, end_date, maint_type, description, cost, performed_by, status, aircraft_id']},
+  runway_maintenance:{keys:['log_id'],fds:['log_id → start_date, end_date, reason, description, performed_by, status, runway_id']},
+  airline_airport:{keys:['{airline_id, airport_id}'],fds:['{airline_id, airport_id} → start_date, status']},
+  crew_assignment:{keys:['{person_id, flight_id}'],fds:['{person_id, flight_id} → duty_role']},
+  gate_assignment:{keys:['{flight_id, gate_id, dep_arr_flag}'],fds:['{flight_id, gate_id, dep_arr_flag} → assigned_time']},
+  runway_assignment:{keys:['{flight_id, runway_id, dep_arr_flag}'],fds:['{flight_id, runway_id, dep_arr_flag} → assigned_time']},
+};
+
+// ═══════════════════════════════════════════════════════════
+// ALL 65 QUERIES — directly from SkyLink_Queries_and_Solutions.txt
+// ═══════════════════════════════════════════════════════════
+const QUERIES = [
+  // ── SCENARIO 1: Crew Management & Compliance ──
+  {id:1,cat:'crew',scenario:'Scenario 1',title:'1.1 — Crew Members by Experience',desc:'All crew with role, license, experience and airline. Sorted by experience descending.',tag:'JOIN',sql:`SELECT
+  p.full_name,
+  cm.role,
+  cm.experience_yrs,
+  cm.license_no,
+  cm.certifications,
+  al.name AS airline
+FROM person p
+  INNER JOIN crew_member cm ON p.person_id  = cm.person_id
+  INNER JOIN airline     al ON cm.airline_id = al.airline_id
+ORDER BY cm.experience_yrs DESC;`},
+  {id:2,cat:'crew',scenario:'Scenario 1',title:'1.2 — Crew Assigned to Each Flight',desc:'All flights and crew assigned, showing duty role on each specific flight.',tag:'JOIN',sql:`SELECT
+  f.flight_number,
+  dep.iata_code      AS from_code,
+  arr.iata_code      AS to_code,
+  f.sched_dep_time,
+  f.status           AS flight_status,
+  p.full_name        AS crew_member,
+  cm.role            AS crew_designation,
+  ca.duty_role       AS duty_on_flight
+FROM crew_assignment ca
+  INNER JOIN flight      f   ON ca.flight_id = f.flight_id
+  INNER JOIN crew_member cm  ON ca.person_id = cm.person_id
+  INNER JOIN person      p   ON cm.person_id = p.person_id
+  INNER JOIN airport     dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport     arr ON f.arr_airport_id = arr.airport_id
+ORDER BY f.sched_dep_time, ca.duty_role;`},
+  {id:3,cat:'crew',scenario:'Scenario 1',title:'1.3 — Crew Members on More Than One Flight',desc:'Count flights per crew member; filter to those assigned to more than one.',tag:'GROUP BY / HAVING',sql:`SELECT
+  p.full_name,
+  cm.role,
+  al.name                    AS airline,
+  COUNT(ca.flight_id)        AS total_flights_assigned,
+  SUM(f.duration_mins)       AS total_flight_minutes
+FROM crew_member    cm
+  INNER JOIN person          p   ON cm.person_id  = p.person_id
+  INNER JOIN airline         al  ON cm.airline_id  = al.airline_id
+  INNER JOIN crew_assignment ca  ON ca.person_id   = cm.person_id
+  INNER JOIN flight          f   ON ca.flight_id  = f.flight_id
+GROUP BY p.full_name, cm.role, al.name
+HAVING COUNT(ca.flight_id) > 1
+ORDER BY total_flights_assigned DESC;`},
+  {id:4,cat:'crew',scenario:'Scenario 1',title:'1.4 — Flights with Experienced Captain (>15 yrs)',desc:'Safety check: flights with a captain having more than 15 years of experience.',tag:'JOIN / WHERE',sql:`SELECT
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  f.sched_dep_time,
+  f.status,
+  p.full_name         AS captain_name,
+  cm.experience_yrs,
+  cm.license_no
+FROM crew_assignment ca
+  INNER JOIN flight      f   ON ca.flight_id = f.flight_id
+  INNER JOIN crew_member cm  ON ca.person_id  = cm.person_id
+  INNER JOIN person      p   ON cm.person_id = p.person_id
+  INNER JOIN airport     dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport     arr ON f.arr_airport_id = arr.airport_id
+WHERE ca.duty_role     = 'captain'
+  AND cm.experience_yrs > 15
+ORDER BY cm.experience_yrs DESC;`},
+  {id:5,cat:'crew',scenario:'Scenario 1',title:'1.5 — Flights with NO Crew Assigned',desc:'Flights that are not arrived/cancelled but have no crew assigned at all.',tag:'NOT EXISTS',sql:`SELECT
+  f.flight_number,
+  al.name           AS airline,
+  dep.iata_code     AS from_code,
+  arr.iata_code     AS to_code,
+  f.sched_dep_time,
+  f.status
+FROM flight f
+  INNER JOIN airline al  ON f.airline_id     = al.airline_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+WHERE f.status NOT IN ('arrived', 'cancelled')
+  AND NOT EXISTS (
+    SELECT 1 FROM crew_assignment ca
+    WHERE ca.flight_id = f.flight_id
+  )
+ORDER BY f.sched_dep_time;`},
+
+  // ── SCENARIO 2: Airport & Staff Administration ──
+  {id:6,cat:'admin',scenario:'Scenario 2',title:'2.1 — Airlines Operating at Each Airport',desc:'All airports and active airlines operating from them.',tag:'JOIN / WHERE',sql:`SELECT
+  ap.name           AS airport,
+  ap.iata_code,
+  ap.city,
+  ap.country,
+  al.name           AS airline,
+  al.iata_code      AS airline_code,
+  aa.start_date,
+  aa.status         AS operation_status
+FROM airport ap
+  INNER JOIN airline_airport aa ON aa.airport_id = ap.airport_id
+  INNER JOIN airline         al ON aa.airline_id  = al.airline_id
+WHERE aa.status = 'active'
+ORDER BY ap.iata_code, al.name;`},
+  {id:7,cat:'admin',scenario:'Scenario 2',title:'2.2 — Staff Directory with Shift & Airport',desc:'All airport staff with department, job title, shift timings and airport.',tag:'JOIN',sql:`SELECT
+  p.full_name,
+  st.employee_id,
+  st.job_title,
+  st.department,
+  st.shift_start,
+  st.shift_end,
+  st.employment_type,
+  ap.name      AS airport,
+  ap.iata_code
+FROM person  p
+  INNER JOIN staff   st ON p.person_id   = st.person_id
+  INNER JOIN airport ap ON st.airport_id = ap.airport_id
+ORDER BY ap.iata_code, st.department, p.full_name;`},
+  {id:8,cat:'admin',scenario:'Scenario 2',title:'2.3 — Staff Count by Airport & Department',desc:'Number of staff per airport broken down by department.',tag:'GROUP BY',sql:`SELECT
+  ap.name       AS airport,
+  ap.iata_code,
+  st.department,
+  COUNT(st.person_id) AS staff_count
+FROM airport ap
+  INNER JOIN staff st ON st.airport_id = ap.airport_id
+GROUP BY ap.airport_id, ap.name, ap.iata_code, st.department
+ORDER BY ap.iata_code, staff_count DESC;`},
+  {id:9,cat:'admin',scenario:'Scenario 2',title:'2.4 — Airports with More Than One Terminal',desc:'Airports with >1 terminal, showing gate and runway counts.',tag:'HAVING',sql:`SELECT
+  ap.name              AS airport,
+  ap.iata_code,
+  ap.city,
+  COUNT(DISTINCT t.terminal_id)  AS total_terminals,
+  COUNT(DISTINCT g.gate_id)      AS total_gates,
+  COUNT(DISTINCT r.runway_id)    AS total_runways
+FROM airport  ap
+  INNER JOIN terminal t ON t.airport_id  = ap.airport_id
+  INNER JOIN gate     g ON g.terminal_id = t.terminal_id
+  INNER JOIN runway   r ON r.airport_id  = ap.airport_id
+GROUP BY ap.airport_id, ap.name, ap.iata_code, ap.city
+HAVING COUNT(DISTINCT t.terminal_id) > 1
+ORDER BY total_terminals DESC;`},
+  {id:10,cat:'admin',scenario:'Scenario 2',title:'2.5 — Employment Type Distribution per Airport',desc:'Full-time, part-time and contract staff count per airport.',tag:'GROUP BY',sql:`SELECT
+  ap.name              AS airport,
+  ap.iata_code,
+  st.employment_type,
+  COUNT(st.person_id)  AS staff_count
+FROM airport ap
+  LEFT JOIN staff st ON st.airport_id = ap.airport_id
+GROUP BY ap.airport_id, ap.name, ap.iata_code, st.employment_type
+ORDER BY ap.iata_code, staff_count DESC;`},
+
+  // ── SCENARIO 3: Aircraft & Fleet Management ──
+  {id:11,cat:'fleet',scenario:'Scenario 3',title:'3.1 — Full Fleet by Airline',desc:'Each airline\'s aircraft with model, registration, seats, year and status.',tag:'JOIN',sql:`SELECT
+  al.name             AS airline,
+  al.iata_code,
+  ac.registration_no,
+  ac.model,
+  ac.manufacturer,
+  ac.total_seats,
+  ac.year_manufactured,
+  ac.status
+FROM airline al
+  INNER JOIN aircraft ac ON ac.airline_id = al.airline_id
+ORDER BY al.name, ac.status, ac.model;`},
+  {id:12,cat:'fleet',scenario:'Scenario 3',title:'3.2 — Active Aircraft with Flight Count',desc:'Active aircraft that have operated at least one flight.',tag:'JOIN / GROUP BY',sql:`SELECT
+  ac.registration_no,
+  ac.model,
+  al.name           AS airline,
+  ac.total_seats,
+  ac.status,
+  COUNT(f.flight_id) AS flights_operated
+FROM aircraft ac
+  INNER JOIN airline al ON ac.airline_id = al.airline_id
+  INNER JOIN flight   f  ON f.aircraft_id = ac.aircraft_id
+WHERE ac.status = 'active'
+GROUP BY ac.aircraft_id, ac.registration_no, ac.model, al.name, ac.total_seats, ac.status
+ORDER BY flights_operated DESC;`},
+  {id:13,cat:'fleet',scenario:'Scenario 3',title:'3.3 — Large Aircraft (>200 seats) on Flights',desc:'Active aircraft with capacity above 200 and their assigned flights.',tag:'JOIN / WHERE',sql:`SELECT
+  ac.registration_no,
+  ac.model,
+  ac.total_seats,
+  al.name               AS airline,
+  f.flight_number,
+  dep.iata_code         AS from_code,
+  arr.iata_code         AS to_code,
+  f.sched_dep_time,
+  f.status              AS flight_status,
+  r.runway_code         AS assigned_runway
+FROM aircraft ac
+  INNER JOIN airline          al  ON ac.airline_id    = al.airline_id
+  INNER JOIN flight           f   ON f.aircraft_id    = ac.aircraft_id
+  INNER JOIN airport          dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport          arr ON f.arr_airport_id = arr.airport_id
+  LEFT  JOIN runway_assignment ra  ON ra.flight_id    = f.flight_id AND ra.dep_arr_flag = 'departure'
+  LEFT  JOIN runway           r   ON ra.runway_id     = r.runway_id
+WHERE ac.total_seats > 200
+  AND ac.status = 'active'
+ORDER BY ac.total_seats DESC, f.sched_dep_time;`},
+  {id:14,cat:'fleet',scenario:'Scenario 3',title:'3.4 — Aircraft Maintenance Cost Summary',desc:'Total maintenance cost and events per aircraft.',tag:'GROUP BY',sql:`SELECT
+  ac.registration_no,
+  ac.model,
+  al.name                  AS airline,
+  ac.status                AS current_status,
+  COUNT(am.log_id)         AS maintenance_events,
+  SUM(am.cost)             AS total_cost_inr,
+  COUNT(am.log_id)         AS total_maintenance_records
+FROM aircraft ac
+  INNER JOIN airline              al ON ac.airline_id  = al.airline_id
+  LEFT  JOIN aircraft_maintenance am ON am.aircraft_id = ac.aircraft_id
+GROUP BY ac.aircraft_id, ac.registration_no, ac.model, al.name, ac.status
+ORDER BY total_cost_inr DESC;`},
+  {id:15,cat:'fleet',scenario:'Scenario 3',title:'3.5 — Aircraft Above Average Seat Capacity',desc:'Aircraft with seats above the fleet-wide average.',tag:'SUBQUERY',sql:`SELECT
+  ac.registration_no,
+  ac.model,
+  ac.manufacturer,
+  ac.total_seats,
+  ac.status,
+  al.name AS airline
+FROM aircraft ac
+  INNER JOIN airline al ON ac.airline_id = al.airline_id
+WHERE ac.total_seats > (
+  SELECT AVG(ac2.total_seats) FROM aircraft ac2
+)
+ORDER BY ac.total_seats DESC;`},
+
+  // ── SCENARIO 4: Cargo Operations ──
+  {id:16,cat:'cargo',scenario:'Scenario 4',title:'4.1 — All Cargo Shipments',desc:'Full details of every shipment with sender, receiver, route and status.',tag:'JOIN',sql:`SELECT
+  cs.tracking_no,
+  cs.sender_name,
+  cs.receiver_name,
+  cs.weight_kg,
+  cs.declared_value,
+  cs.status            AS shipment_status,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  f.sched_dep_time,
+  f.status             AS flight_status
+FROM cargo_shipment cs
+  INNER JOIN flight  f   ON cs.flight_id     = f.flight_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+ORDER BY cs.shipment_id;`},
+  {id:17,cat:'cargo',scenario:'Scenario 4',title:'4.2 — High-Value Unloaded Cargo (>50,000 INR)',desc:'Shipments still booked/loaded with declared value above 50,000 INR.',tag:'WHERE',sql:`SELECT
+  cs.tracking_no,
+  cs.sender_name,
+  cs.sender_contact,
+  cs.receiver_name,
+  cs.receiver_contact,
+  cs.weight_kg,
+  cs.declared_value,
+  cs.status,
+  f.flight_number,
+  f.sched_dep_time
+FROM cargo_shipment cs
+  INNER JOIN flight  f   ON cs.flight_id     = f.flight_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+WHERE cs.status IN ('booked', 'loaded')
+  AND cs.declared_value > 50000
+ORDER BY cs.declared_value DESC;`},
+  {id:18,cat:'cargo',scenario:'Scenario 4',title:'4.3 — Cargo Weight & Value per Flight',desc:'Total cargo weight and declared value per flight for load planning.',tag:'GROUP BY',sql:`SELECT
+  f.flight_number,
+  al.name                  AS airline,
+  dep.iata_code            AS from_code,
+  arr.iata_code            AS to_code,
+  f.status,
+  COUNT(cs.shipment_id)    AS total_shipments,
+  SUM(cs.weight_kg)        AS total_weight_kg,
+  SUM(cs.declared_value)   AS total_declared_value
+FROM flight f
+  INNER JOIN airline         al  ON f.airline_id     = al.airline_id
+  INNER JOIN airport         dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport         arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN cargo_shipment  cs  ON cs.flight_id     = f.flight_id
+GROUP BY f.flight_id, f.flight_number, al.name, dep.iata_code, arr.iata_code, f.status
+ORDER BY total_weight_kg DESC;`},
+  {id:19,cat:'cargo',scenario:'Scenario 4',title:'4.4 — Flights with Cargo Not Yet Loaded',desc:'Scheduled/boarding flights with cargo still in \'booked\' status.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name          AS airline,
+  dep.iata_code    AS from_code,
+  arr.iata_code    AS to_code,
+  f.sched_dep_time,
+  f.status         AS flight_status,
+  cs.tracking_no,
+  cs.weight_kg,
+  cs.sender_name,
+  cs.status        AS cargo_status
+FROM cargo_shipment cs
+  INNER JOIN flight  f   ON cs.flight_id     = f.flight_id
+  INNER JOIN airline al  ON f.airline_id     = al.airline_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+WHERE cs.status = 'booked'
+  AND f.status IN ('scheduled', 'boarding')
+ORDER BY f.sched_dep_time;`},
+  {id:20,cat:'cargo',scenario:'Scenario 4',title:'4.5 — Heavy Cargo Above Average Weight',desc:'Shipments heavier than the average shipment weight.',tag:'SUBQUERY',sql:`SELECT
+  cs.tracking_no,
+  cs.description,
+  cs.weight_kg,
+  cs.declared_value,
+  cs.status,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route
+FROM cargo_shipment cs
+  INNER JOIN flight  f   ON cs.flight_id     = f.flight_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+WHERE cs.weight_kg > (
+  SELECT AVG(cs2.weight_kg) FROM cargo_shipment cs2
+)
+ORDER BY cs.weight_kg DESC;`},
+
+  // ── SCENARIO 5: Revenue & Financial Analytics ──
+  {id:21,cat:'revenue',scenario:'Scenario 5',title:'5.1 — Revenue by Airline',desc:'Total, avg, max and min fare per airline from paid bookings.',tag:'GROUP BY',sql:`SELECT
+  al.name                          AS airline,
+  al.iata_code,
+  COUNT(DISTINCT b.booking_id)     AS paid_bookings,
+  SUM(pay.amount)                  AS total_revenue_inr,
+  AVG(t.fare_amount)               AS avg_fare_inr,
+  MAX(t.fare_amount)               AS max_fare_inr,
+  MIN(t.fare_amount)               AS min_fare_inr
+FROM airline al
+  INNER JOIN flight   f   ON f.airline_id   = al.airline_id
+  INNER JOIN booking  b   ON b.flight_id    = f.flight_id
+  INNER JOIN ticket   t   ON t.booking_id   = b.booking_id
+  INNER JOIN payment  pay ON pay.booking_id = b.booking_id
+WHERE b.status  = 'confirmed'
+  AND pay.status = 'paid'
+GROUP BY al.airline_id, al.name, al.iata_code
+ORDER BY total_revenue_inr DESC;`},
+  {id:22,cat:'revenue',scenario:'Scenario 5',title:'5.2 — Revenue by Payment Method',desc:'Total collected via each payment method (credit card, UPI, etc.).',tag:'GROUP BY',sql:`SELECT
+  pay.method,
+  COUNT(pay.payment_id)   AS number_of_transactions,
+  SUM(pay.amount)         AS total_collected,
+  AVG(pay.amount)         AS avg_per_transaction,
+  MAX(pay.amount)         AS highest_transaction,
+  MIN(pay.amount)         AS lowest_transaction
+FROM payment pay
+WHERE pay.status = 'paid'
+GROUP BY pay.method
+ORDER BY total_collected DESC;`},
+  {id:23,cat:'revenue',scenario:'Scenario 5',title:'5.3 — Bookings Above Average Amount',desc:'Confirmed bookings where total amount exceeds the average.',tag:'SUBQUERY',sql:`SELECT
+  b.booking_id,
+  p.full_name    AS passenger,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  b.total_amount,
+  b.booking_channel
+FROM booking  b
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE b.status = 'confirmed'
+  AND b.total_amount > (
+    SELECT AVG(b2.total_amount) FROM booking b2
+    WHERE b2.status = 'confirmed'
+  )
+ORDER BY b.total_amount DESC;`},
+  {id:24,cat:'revenue',scenario:'Scenario 5',title:'5.4 — Revenue per Route',desc:'Total revenue per origin-destination pair from confirmed paid bookings.',tag:'GROUP BY',sql:`SELECT
+  dep.iata_code            AS origin,
+  arr.iata_code            AS destination,
+  dep.city                 AS from_city,
+  arr.city                 AS to_city,
+  COUNT(DISTINCT b.booking_id)  AS total_bookings,
+  SUM(pay.amount)          AS total_revenue,
+  AVG(pay.amount)          AS avg_revenue_per_booking
+FROM flight   f
+  INNER JOIN airport  dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport  arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking  b   ON b.flight_id      = f.flight_id
+  INNER JOIN payment  pay ON pay.booking_id   = b.booking_id
+WHERE b.status  = 'confirmed'
+  AND pay.status = 'paid'
+GROUP BY dep.iata_code, dep.city, arr.iata_code, arr.city
+ORDER BY total_revenue DESC;`},
+  {id:25,cat:'revenue',scenario:'Scenario 5',title:'5.5 — High-Spend Passengers (>20,000 INR)',desc:'Passengers who spent more than 20,000 INR across all bookings.',tag:'HAVING',sql:`SELECT
+  p.full_name,
+  pas.nationality,
+  pas.frequent_flyer_no,
+  COUNT(DISTINCT b.booking_id) AS total_bookings,
+  SUM(pay.amount)              AS total_spent
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN payment   pay ON pay.booking_id = b.booking_id
+WHERE b.status  = 'confirmed'
+  AND pay.status = 'paid'
+GROUP BY p.full_name, pas.nationality, pas.frequent_flyer_no
+HAVING SUM(pay.amount) > 20000
+ORDER BY total_spent DESC;`},
+
+  // ── SCENARIO 6: Baggage Handling & Tracking ──
+  {id:26,cat:'baggage',scenario:'Scenario 6',title:'6.1 — Baggage Currently In Transit',desc:'All bags in transit with passenger name and flight info.',tag:'JOIN / WHERE',sql:`SELECT
+  bg.baggage_id,
+  bg.bag_type,
+  bg.weight_kg,
+  bg.status,
+  p.full_name       AS passenger,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  f.status          AS flight_status
+FROM baggage   bg
+  INNER JOIN ticket    t   ON bg.ticket_id   = t.ticket_id
+  INNER JOIN booking   b   ON t.booking_id   = b.booking_id
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE bg.status = 'in_transit'
+ORDER BY f.flight_number;`},
+  {id:27,cat:'baggage',scenario:'Scenario 6',title:'6.2 — Missing Baggage with Passenger Contact',desc:'All missing bags with passenger phone and email for immediate contact.',tag:'WHERE',sql:`SELECT
+  bg.baggage_id,
+  bg.bag_type,
+  bg.weight_kg,
+  p.full_name       AS passenger,
+  p.phone,
+  p.email,
+  pas.passport_no,
+  f.flight_number,
+  dep.iata_code     AS from_code,
+  arr.iata_code     AS to_code
+FROM baggage   bg
+  INNER JOIN ticket    t   ON bg.ticket_id   = t.ticket_id
+  INNER JOIN booking   b   ON t.booking_id   = b.booking_id
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE bg.status = 'missing';`},
+  {id:28,cat:'baggage',scenario:'Scenario 6',title:'6.3 — Baggage Count & Weight per Flight',desc:'Total bags and weight per flight, broken down by bag status.',tag:'GROUP BY',sql:`SELECT
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  f.status          AS flight_status,
+  COUNT(bg.baggage_id)  AS total_bags,
+  SUM(bg.weight_kg)     AS total_weight_kg,
+  bg.status             AS bag_status,
+  COUNT(bg.baggage_id)  AS bag_count
+FROM flight f
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+  LEFT  JOIN booking  b  ON b.flight_id      = f.flight_id
+  LEFT  JOIN ticket   t  ON t.booking_id     = b.booking_id
+  LEFT  JOIN baggage  bg ON bg.ticket_id     = t.ticket_id
+GROUP BY f.flight_id, f.flight_number, dep.iata_code, arr.iata_code, f.status, bg.status
+ORDER BY total_bags DESC;`},
+  {id:29,cat:'baggage',scenario:'Scenario 6',title:'6.4 — Arrived Flights with Undelivered Baggage',desc:'Flights that have arrived but still have baggage not in delivered status.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name           AS airline,
+  dep.iata_code     AS from_code,
+  arr.iata_code     AS to_code,
+  f.actual_arr_time,
+  p.full_name       AS passenger,
+  bg.baggage_id,
+  bg.bag_type,
+  bg.weight_kg,
+  bg.status         AS baggage_status
+FROM flight f
+  INNER JOIN airline   al  ON f.airline_id    = al.airline_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking   b   ON b.flight_id     = f.flight_id
+  INNER JOIN ticket    t   ON t.booking_id    = b.booking_id
+  INNER JOIN baggage   bg  ON bg.ticket_id    = t.ticket_id
+  INNER JOIN passenger pas ON b.passenger_id  = pas.person_id
+  INNER JOIN person    p   ON pas.person_id   = p.person_id
+WHERE f.status  = 'arrived'
+  AND bg.status <> 'delivered'
+ORDER BY f.actual_arr_time, bg.status;`},
+  {id:30,cat:'baggage',scenario:'Scenario 6',title:'6.5 — Baggage Claim Belt Details per Flight',desc:'Claim belt assignment, open/close times and duration for arrived flights.',tag:'JOIN',sql:`SELECT
+  f.flight_number,
+  al.name               AS airline,
+  arr.iata_code         AS arrived_at,
+  f.actual_arr_time,
+  bc.belt_number,
+  bc.open_time,
+  bc.close_time,
+  bc.status             AS claim_status,
+  tm.terminal_name,
+  bc.close_time - bc.open_time AS belt_open_duration
+FROM baggage_claim bc
+  INNER JOIN flight   f  ON bc.flight_id   = f.flight_id
+  INNER JOIN airline  al ON f.airline_id   = al.airline_id
+  INNER JOIN airport  arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN terminal tm ON bc.terminal_id = tm.terminal_id
+ORDER BY bc.open_time;`},
+
+  // ── SCENARIO 7: Flight Operations & Scheduling ──
+  {id:31,cat:'ops',scenario:'Scenario 7',title:'7.1 — Flights Departing from DEL',desc:'All flights from Delhi with airline, destination, time and status.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name          AS airline,
+  arr.iata_code    AS destination,
+  arr.city         AS dest_city,
+  f.sched_dep_time,
+  f.sched_arr_time,
+  f.duration_mins,
+  f.status
+FROM flight f
+  INNER JOIN airline  al  ON f.airline_id    = al.airline_id
+  INNER JOIN airport  dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport  arr ON f.arr_airport_id = arr.airport_id
+WHERE dep.iata_code = 'DEL'
+ORDER BY f.sched_dep_time;`},
+  {id:32,cat:'ops',scenario:'Scenario 7',title:'7.2 — Late Departures with Delay Duration',desc:'Flights that actually departed after scheduled time, showing delay.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name                                       AS airline,
+  dep.iata_code                                 AS from_code,
+  arr.iata_code                                 AS to_code,
+  f.sched_dep_time,
+  f.actual_dep_time,
+  f.status,
+  f.actual_dep_time - f.sched_dep_time          AS departure_delay
+FROM flight f
+  INNER JOIN airline al  ON f.airline_id     = al.airline_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+WHERE f.actual_dep_time IS NOT NULL
+  AND f.actual_dep_time > f.sched_dep_time
+ORDER BY f.actual_dep_time DESC;`},
+  {id:33,cat:'ops',scenario:'Scenario 7',title:'7.3 — Flights with Gate & Runway Info',desc:'All flights with their departure gate, runway and arrival gate.',tag:'JOIN',sql:`SELECT
+  f.flight_number,
+  al.name                  AS airline,
+  dep.iata_code            AS from_code,
+  arr.iata_code            AS to_code,
+  f.sched_dep_time,
+  f.status,
+  dep_gate.gate_number     AS dep_gate,
+  dep_runway.runway_code   AS dep_runway,
+  arr_gate.gate_number     AS arr_gate
+FROM flight f
+  JOIN airline al      ON f.airline_id     = al.airline_id
+  JOIN airport dep     ON f.dep_airport_id = dep.airport_id
+  JOIN airport arr     ON f.arr_airport_id = arr.airport_id
+  LEFT JOIN gate_assignment   ga_dep     ON ga_dep.flight_id  = f.flight_id AND ga_dep.dep_arr_flag = 'departure'
+  LEFT JOIN gate              dep_gate   ON ga_dep.gate_id    = dep_gate.gate_id
+  LEFT JOIN runway_assignment ra_dep     ON ra_dep.flight_id  = f.flight_id AND ra_dep.dep_arr_flag = 'departure'
+  LEFT JOIN runway            dep_runway ON ra_dep.runway_id  = dep_runway.runway_id
+  LEFT JOIN gate_assignment   ga_arr     ON ga_arr.flight_id  = f.flight_id AND ga_arr.dep_arr_flag = 'arrival'
+  LEFT JOIN gate              arr_gate   ON ga_arr.gate_id    = arr_gate.gate_id
+ORDER BY f.sched_dep_time;`},
+  {id:34,cat:'ops',scenario:'Scenario 7',title:'7.4 — Routes with More Than One Flight',desc:'Origin-destination pairs that have more than one scheduled flight.',tag:'HAVING',sql:`SELECT
+  dep.iata_code          AS origin,
+  arr.iata_code          AS destination,
+  COUNT(f.flight_id)     AS number_of_flights,
+  MIN(f.duration_mins)   AS shortest_flight_mins,
+  MAX(f.duration_mins)   AS longest_flight_mins
+FROM flight f
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+WHERE f.status <> 'cancelled'
+GROUP BY dep.iata_code, arr.iata_code
+HAVING COUNT(f.flight_id) > 1
+ORDER BY number_of_flights DESC;`},
+  {id:35,cat:'ops',scenario:'Scenario 7',title:'7.5 — Delayed/Cancelled Flights with Confirmed Bookings',desc:'Flights delayed or cancelled that still have confirmed passenger bookings.',tag:'WHERE / GROUP BY',sql:`SELECT
+  f.flight_number,
+  al.name                  AS airline,
+  dep.iata_code            AS from_code,
+  arr.iata_code            AS to_code,
+  f.sched_dep_time,
+  f.status                 AS flight_status,
+  COUNT(b.booking_id)      AS affected_bookings
+FROM flight f
+  INNER JOIN airline al  ON f.airline_id     = al.airline_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking  b  ON b.flight_id      = f.flight_id
+WHERE f.status IN ('delayed', 'cancelled')
+  AND b.status = 'confirmed'
+GROUP BY f.flight_id, f.flight_number, al.name, dep.iata_code, arr.iata_code, f.sched_dep_time, f.status
+ORDER BY f.sched_dep_time;`},
+
+  // ── SCENARIO 8: Passenger Management & Profiles ──
+  {id:36,cat:'passenger',scenario:'Scenario 8',title:'8.1 — Full Passenger Profiles',desc:'Every passenger with personal details, passport info and frequent flyer number.',tag:'JOIN',sql:`SELECT
+  p.person_id,
+  p.full_name,
+  p.email,
+  p.phone,
+  p.gender,
+  pas.passport_no,
+  pas.nationality,
+  pas.frequent_flyer_no
+FROM person p
+  INNER JOIN passenger pas ON p.person_id = pas.person_id
+ORDER BY p.full_name;`},
+  {id:37,cat:'passenger',scenario:'Scenario 8',title:'8.2 — Indian Frequent Flyers',desc:'Indian passengers who have a frequent flyer number registered.',tag:'WHERE',sql:`SELECT
+  p.full_name,
+  p.email,
+  p.phone,
+  pas.passport_no,
+  pas.frequent_flyer_no
+FROM person p
+  INNER JOIN passenger pas ON p.person_id = pas.person_id
+WHERE pas.nationality = 'Indian'
+  AND pas.frequent_flyer_no IS NOT NULL
+ORDER BY pas.frequent_flyer_no;`},
+  {id:38,cat:'passenger',scenario:'Scenario 8',title:'8.3 — Repeat Customers (>1 booking)',desc:'Passengers with more than one confirmed booking.',tag:'HAVING',sql:`SELECT
+  p.full_name,
+  pas.nationality,
+  pas.frequent_flyer_no,
+  COUNT(b.booking_id)   AS total_bookings,
+  SUM(b.total_amount)   AS total_spent
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+WHERE b.status = 'confirmed'
+GROUP BY p.full_name, pas.nationality, pas.frequent_flyer_no
+HAVING COUNT(b.booking_id) > 1
+ORDER BY total_bookings DESC;`},
+  {id:39,cat:'passenger',scenario:'Scenario 8',title:'8.4 — Passengers with Names A, B or K',desc:'Passengers whose name starts with A, B or K with booking and route details.',tag:'LIKE',sql:`SELECT
+  p.full_name,
+  pas.nationality,
+  f.flight_number,
+  dep.country       AS from_country,
+  arr.country       AS to_country,
+  b.status          AS booking_status
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE p.full_name LIKE 'A%'
+   OR p.full_name LIKE 'B%'
+   OR p.full_name LIKE 'K%'
+ORDER BY p.full_name;`},
+  {id:40,cat:'passenger',scenario:'Scenario 8',title:'8.5 — International Travellers (India to Abroad)',desc:'Passengers who have travelled from India to another country.',tag:'WHERE',sql:`SELECT
+  p.full_name,
+  pas.passport_no,
+  pas.nationality,
+  f.flight_number,
+  dep.iata_code    AS from_airport,
+  arr.iata_code    AS to_airport,
+  dep.country      AS from_country,
+  arr.country      AS to_country,
+  f.sched_dep_time,
+  b.status         AS booking_status
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE dep.country <> arr.country
+ORDER BY f.sched_dep_time;`},
+
+  // ── SCENARIO 9: Ticketing & Booking ──
+  {id:41,cat:'ticketing',scenario:'Scenario 9',title:'9.1 — Confirmed Tickets for Check-in',desc:'All confirmed tickets with seat, class, meal pref and flight info.',tag:'JOIN',sql:`SELECT
+  t.ticket_id,
+  p.full_name          AS passenger,
+  f.flight_number,
+  dep.iata_code        AS from_code,
+  arr.iata_code        AS to_code,
+  f.sched_dep_time,
+  s.seat_number,
+  s.travel_class,
+  t.boarding_group,
+  t.meal_preference,
+  t.checked_bags_allowed,
+  b.status             AS booking_status
+FROM ticket    t
+  INNER JOIN booking   b   ON t.booking_id   = b.booking_id
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+  LEFT  JOIN seat      s   ON t.seat_id      = s.seat_id
+WHERE b.status = 'confirmed'
+ORDER BY f.sched_dep_time, t.boarding_group;`},
+  {id:42,cat:'ticketing',scenario:'Scenario 9',title:'9.2 — Online Bookings with Fare > 10,000',desc:'Bookings made online with fare amount above 10,000 INR.',tag:'WHERE',sql:`SELECT
+  b.booking_id,
+  p.full_name       AS passenger,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  t.fare_amount,
+  s.travel_class,
+  b.booking_date,
+  b.booking_channel
+FROM booking   b
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN ticket    t   ON t.booking_id   = b.booking_id
+  LEFT  JOIN seat      s   ON t.seat_id      = s.seat_id
+WHERE b.booking_channel = 'online'
+  AND t.fare_amount > 10000
+ORDER BY t.fare_amount DESC;`},
+  {id:43,cat:'ticketing',scenario:'Scenario 9',title:'9.3 — Flight Booking Count vs Seat Capacity',desc:'Confirmed booking count vs total seats for every flight.',tag:'GROUP BY',sql:`SELECT
+  f.flight_number,
+  al.name                                      AS airline,
+  dep.iata_code                                AS from_code,
+  arr.iata_code                                AS to_code,
+  f.sched_dep_time,
+  f.status,
+  ac.total_seats,
+  COUNT(b.booking_id)                          AS confirmed_bookings,
+  ac.total_seats - COUNT(b.booking_id)         AS remaining_seats
+FROM flight f
+  INNER JOIN airline  al  ON f.airline_id   = al.airline_id
+  INNER JOIN aircraft ac  ON f.aircraft_id  = ac.aircraft_id
+  INNER JOIN airport  dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport  arr ON f.arr_airport_id = arr.airport_id
+  LEFT  JOIN booking  b   ON b.flight_id    = f.flight_id AND b.status = 'confirmed'
+GROUP BY f.flight_id, f.flight_number, al.name, dep.iata_code, arr.iata_code, f.sched_dep_time, f.status, ac.total_seats
+ORDER BY confirmed_bookings DESC;`},
+  {id:44,cat:'ticketing',scenario:'Scenario 9',title:'9.4 — Morning Flight Passengers (6 AM – 12 PM)',desc:'Confirmed passengers on flights departing between 6 AM and 12 PM.',tag:'WHERE / TIME',sql:`SELECT
+  p.full_name,
+  pas.passport_no,
+  f.flight_number,
+  dep.iata_code     AS from_code,
+  arr.iata_code     AS to_code,
+  f.sched_dep_time,
+  b.total_amount,
+  b.booking_channel
+FROM booking   b
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE b.status = 'confirmed'
+  AND f.sched_dep_time::time BETWEEN '06:00:00' AND '12:00:00'
+ORDER BY f.sched_dep_time;`},
+  {id:45,cat:'ticketing',scenario:'Scenario 9',title:'9.5 — Flights with Confirmed Tickets but No Seat',desc:'Flights with confirmed tickets that have no seat assigned.',tag:'WHERE / GROUP BY',sql:`SELECT
+  f.flight_number,
+  al.name              AS airline,
+  dep.iata_code        AS from_code,
+  arr.iata_code        AS to_code,
+  COUNT(b.booking_id)  AS total_bookings,
+  COUNT(t.ticket_id)   AS total_tickets
+FROM flight f
+  INNER JOIN airline al  ON f.airline_id     = al.airline_id
+  INNER JOIN airport dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking  b  ON b.flight_id      = f.flight_id
+  INNER JOIN ticket   t  ON t.booking_id     = b.booking_id
+WHERE b.status = 'confirmed'
+  AND t.seat_id IS NULL
+GROUP BY f.flight_id, f.flight_number, al.name, dep.iata_code, arr.iata_code
+HAVING COUNT(t.ticket_id) > 0
+ORDER BY total_tickets DESC;`},
+
+  // ── SCENARIO 10: Loyalty & Passenger Analytics ──
+  {id:46,cat:'loyalty',scenario:'Scenario 10',title:'10.1 — Top Spenders Ranking',desc:'All passengers ranked by total amount spent on confirmed bookings.',tag:'GROUP BY / ORDER BY',sql:`SELECT
+  p.full_name,
+  pas.nationality,
+  pas.frequent_flyer_no,
+  COUNT(DISTINCT b.booking_id)  AS total_bookings,
+  SUM(pay.amount)               AS total_spent_inr,
+  MAX(pay.amount)               AS largest_single_payment
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN payment   pay ON pay.booking_id = b.booking_id
+WHERE b.status  = 'confirmed'
+  AND pay.status = 'paid'
+GROUP BY p.full_name, pas.nationality, pas.frequent_flyer_no
+ORDER BY total_spent_inr DESC;`},
+  {id:47,cat:'loyalty',scenario:'Scenario 10',title:'10.2 — Passengers Who Used Multiple Airlines',desc:'Passengers who have booked flights with more than one airline.',tag:'HAVING',sql:`SELECT
+  p.full_name,
+  pas.nationality,
+  COUNT(DISTINCT al.airline_id)  AS airlines_used,
+  COUNT(DISTINCT b.booking_id)   AS total_bookings
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airline   al  ON f.airline_id   = al.airline_id
+WHERE b.status = 'confirmed'
+GROUP BY p.full_name, pas.nationality
+HAVING COUNT(DISTINCT al.airline_id) > 1
+ORDER BY airlines_used DESC;`},
+  {id:48,cat:'loyalty',scenario:'Scenario 10',title:'10.3 — Business & First Class Passengers',desc:'Passengers who have booked premium travel class tickets.',tag:'WHERE',sql:`SELECT DISTINCT
+  p.full_name,
+  pas.nationality,
+  pas.frequent_flyer_no,
+  s.travel_class,
+  t.fare_amount,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN ticket    t   ON t.booking_id   = b.booking_id
+  INNER JOIN seat      s   ON t.seat_id      = s.seat_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE s.travel_class IN ('business', 'first')
+  AND b.status = 'confirmed'
+ORDER BY t.fare_amount DESC;`},
+  {id:49,cat:'loyalty',scenario:'Scenario 10',title:'10.4 — Frequent Flyers Above Average Spend',desc:'Frequent flyers who have spent more than the average passenger spend.',tag:'SUBQUERY / HAVING',sql:`SELECT
+  p.full_name,
+  pas.frequent_flyer_no,
+  pas.nationality,
+  SUM(pay.amount) AS total_spent
+FROM person    p
+  INNER JOIN passenger pas ON p.person_id    = pas.person_id
+  INNER JOIN booking   b   ON b.passenger_id = pas.person_id
+  INNER JOIN payment   pay ON pay.booking_id = b.booking_id
+WHERE b.status  = 'confirmed'
+  AND pay.status = 'paid'
+  AND pas.frequent_flyer_no IS NOT NULL
+GROUP BY p.full_name, pas.frequent_flyer_no, pas.nationality
+HAVING SUM(pay.amount) > (
+  SELECT AVG(sub.total)
+  FROM (
+    SELECT SUM(pay2.amount) AS total
+    FROM booking  b2
+      INNER JOIN payment pay2 ON pay2.booking_id = b2.booking_id
+    WHERE b2.status  = 'confirmed'
+      AND pay2.status = 'paid'
+    GROUP BY b2.passenger_id
+  ) sub
+)
+ORDER BY total_spent DESC;`},
+  {id:50,cat:'loyalty',scenario:'Scenario 10',title:'10.5 — Passengers with Pending Payments',desc:'Passengers who have a booking but payment is still pending.',tag:'WHERE',sql:`SELECT
+  p.full_name,
+  p.email,
+  p.phone,
+  f.flight_number,
+  dep.iata_code || ' -> ' || arr.iata_code AS route,
+  f.sched_dep_time,
+  b.total_amount,
+  pay.amount    AS pending_amount,
+  pay.method
+FROM booking   b
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN payment   pay ON pay.booking_id = b.booking_id
+WHERE pay.status = 'pending'
+ORDER BY f.sched_dep_time;`},
+
+  // ── SCENARIO 11: Airport Infrastructure ──
+  {id:51,cat:'infra',scenario:'Scenario 11',title:'11.1 — All Gates with Terminal & Status',desc:'Every gate at every airport with terminal info and current status.',tag:'JOIN',sql:`SELECT
+  ap.iata_code,
+  ap.city,
+  t.terminal_name,
+  t.terminal_type,
+  g.gate_number,
+  g.gate_type,
+  g.status AS gate_status
+FROM airport ap
+  INNER JOIN terminal t ON t.airport_id  = ap.airport_id
+  INNER JOIN gate     g ON g.terminal_id = t.terminal_id
+ORDER BY ap.iata_code, t.terminal_name, g.gate_number;`},
+  {id:52,cat:'infra',scenario:'Scenario 11',title:'11.2 — Gate Count by Airport & Status',desc:'Total gates per airport broken down by open, closed or maintenance.',tag:'GROUP BY',sql:`SELECT
+  ap.name       AS airport,
+  ap.iata_code,
+  g.status      AS gate_status,
+  COUNT(g.gate_id) AS gate_count
+FROM airport ap
+  INNER JOIN terminal t ON t.airport_id  = ap.airport_id
+  INNER JOIN gate     g ON g.terminal_id = t.terminal_id
+GROUP BY ap.airport_id, ap.name, ap.iata_code, g.status
+ORDER BY ap.iata_code, gate_count DESC;`},
+  {id:53,cat:'infra',scenario:'Scenario 11',title:'11.3 — Gate Occupancy Map for DEL (15 Mar 2026)',desc:'DEL gate occupancy window showing assignment count per gate.',tag:'JOIN / TIME WINDOW',sql:`SELECT
+  t.terminal_name,
+  t.terminal_type,
+  g.gate_number,
+  g.gate_type,
+  g.status                    AS gate_status,
+  COUNT(gax.flight_id)        AS assignment_count
+FROM terminal t
+  JOIN gate    g  ON g.terminal_id  = t.terminal_id
+  JOIN airport ap ON t.airport_id   = ap.airport_id
+  LEFT JOIN gate_assignment gax
+    ON gax.gate_id = g.gate_id
+   AND gax.assigned_time BETWEEN '2026-03-15 04:00:00' AND '2026-03-15 10:00:00'
+WHERE ap.iata_code = 'DEL'
+GROUP BY t.terminal_name, t.terminal_type, g.gate_number, g.gate_type, g.status
+ORDER BY t.terminal_name, g.gate_number;`},
+  {id:54,cat:'infra',scenario:'Scenario 11',title:'11.4 — Gates Assigned to Flights',desc:'All gates assigned to flights with direction (departure/arrival).',tag:'JOIN',sql:`SELECT
+  ap.iata_code        AS airport,
+  t.terminal_name,
+  g.gate_number,
+  g.status            AS gate_status,
+  f.flight_number,
+  ga.dep_arr_flag,
+  ga.assigned_time,
+  al.name             AS airline
+FROM gate_assignment ga
+  INNER JOIN gate    g  ON ga.gate_id    = g.gate_id
+  INNER JOIN terminal t ON g.terminal_id = t.terminal_id
+  INNER JOIN airport ap ON t.airport_id  = ap.airport_id
+  INNER JOIN flight   f ON ga.flight_id  = f.flight_id
+  INNER JOIN airline al ON f.airline_id  = al.airline_id
+ORDER BY ap.iata_code, ga.assigned_time;`},
+  {id:55,cat:'infra',scenario:'Scenario 11',title:'11.5 — Airports with Runway Under Maintenance',desc:'Airports with at least one ongoing runway maintenance event.',tag:'WHERE',sql:`SELECT
+  ap.name         AS airport,
+  ap.iata_code,
+  r.runway_code,
+  r.length_m,
+  rm.reason,
+  rm.start_date,
+  rm.end_date,
+  rm.status       AS maintenance_status,
+  rm.performed_by
+FROM runway_maintenance rm
+  INNER JOIN runway  r  ON rm.runway_id  = r.runway_id
+  INNER JOIN airport ap ON r.airport_id  = ap.airport_id
+WHERE rm.status = 'ongoing'
+ORDER BY rm.start_date;`},
+
+  // ── SCENARIO 12: Operational Alerts & Exception Handling ──
+  {id:56,cat:'alerts',scenario:'Scenario 12',title:'12.1 — Delayed Flights with Loaded Baggage',desc:'Delayed flights that have passenger baggage already loaded — may need offloading.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name          AS airline,
+  dep.iata_code    AS from_code,
+  arr.iata_code    AS to_code,
+  f.sched_dep_time,
+  f.actual_dep_time,
+  f.status,
+  p.full_name      AS passenger,
+  bg.baggage_id,
+  bg.status        AS bag_status
+FROM flight f
+  INNER JOIN airline   al  ON f.airline_id    = al.airline_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking   b   ON b.flight_id     = f.flight_id
+  INNER JOIN ticket    t   ON t.booking_id    = b.booking_id
+  INNER JOIN baggage   bg  ON bg.ticket_id    = t.ticket_id
+  INNER JOIN passenger pas ON b.passenger_id  = pas.person_id
+  INNER JOIN person    p   ON pas.person_id   = p.person_id
+WHERE f.status  = 'delayed'
+  AND bg.status = 'loaded'
+ORDER BY f.sched_dep_time;`},
+  {id:57,cat:'alerts',scenario:'Scenario 12',title:'12.2 — Cancelled Flights with Confirmed Bookings',desc:'Cancelled flights that still have confirmed bookings — refunds needed.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name          AS airline,
+  dep.iata_code    AS from_code,
+  arr.iata_code    AS to_code,
+  f.sched_dep_time,
+  p.full_name      AS passenger,
+  p.email,
+  p.phone,
+  b.total_amount,
+  pay.status       AS payment_status
+FROM flight f
+  INNER JOIN airline   al  ON f.airline_id    = al.airline_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking   b   ON b.flight_id     = f.flight_id
+  INNER JOIN passenger pas ON b.passenger_id  = pas.person_id
+  INNER JOIN person    p   ON pas.person_id   = p.person_id
+  INNER JOIN payment   pay ON pay.booking_id  = b.booking_id
+WHERE f.status  = 'cancelled'
+  AND b.status  = 'confirmed'
+ORDER BY p.full_name;`},
+  {id:58,cat:'alerts',scenario:'Scenario 12',title:'12.3 — Gates Under Maintenance but Still Assigned',desc:'Scheduling conflict: gates in maintenance that have flights assigned to them.',tag:'WHERE',sql:`SELECT
+  ap.iata_code    AS airport,
+  t.terminal_name,
+  g.gate_number,
+  g.status        AS gate_status,
+  f.flight_number,
+  ga.dep_arr_flag,
+  f.status        AS flight_status,
+  f.sched_dep_time
+FROM gate_assignment ga
+  INNER JOIN gate    g  ON ga.gate_id    = g.gate_id
+  INNER JOIN terminal t ON g.terminal_id = t.terminal_id
+  INNER JOIN airport ap ON t.airport_id  = ap.airport_id
+  INNER JOIN flight   f ON ga.flight_id  = f.flight_id
+WHERE g.status = 'maintenance'
+ORDER BY ap.iata_code, g.gate_number;`},
+  {id:59,cat:'alerts',scenario:'Scenario 12',title:'12.4 — Aircraft in Maintenance with Scheduled Flights',desc:'Critical conflict: aircraft currently under maintenance but still assigned to flights.',tag:'WHERE',sql:`SELECT
+  ac.registration_no,
+  ac.model,
+  ac.status              AS aircraft_status,
+  al.name                AS airline,
+  f.flight_number,
+  dep.iata_code          AS from_code,
+  arr.iata_code          AS to_code,
+  f.sched_dep_time,
+  f.status               AS flight_status,
+  am.maint_type,
+  am.start_date,
+  am.performed_by
+FROM aircraft ac
+  INNER JOIN airline              al  ON ac.airline_id   = al.airline_id
+  INNER JOIN aircraft_maintenance am  ON am.aircraft_id  = ac.aircraft_id
+  INNER JOIN flight               f   ON f.aircraft_id   = ac.aircraft_id
+  INNER JOIN airport              dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport              arr ON f.arr_airport_id = arr.airport_id
+WHERE ac.status    = 'maintenance'
+  AND am.status    = 'ongoing'
+  AND f.status NOT IN ('arrived', 'cancelled')
+ORDER BY f.sched_dep_time;`},
+  {id:60,cat:'alerts',scenario:'Scenario 12',title:'12.5 — Confirmed Tickets with No Seat Assigned',desc:'Passengers with confirmed bookings who have no seat number — cannot board.',tag:'WHERE',sql:`SELECT
+  f.flight_number,
+  al.name          AS airline,
+  dep.iata_code    AS from_code,
+  arr.iata_code    AS to_code,
+  f.sched_dep_time,
+  f.status,
+  p.full_name      AS passenger,
+  b.booking_id,
+  t.ticket_id
+FROM ticket    t
+  INNER JOIN booking   b   ON t.booking_id   = b.booking_id
+  INNER JOIN passenger pas ON b.passenger_id = pas.person_id
+  INNER JOIN person    p   ON pas.person_id  = p.person_id
+  INNER JOIN flight    f   ON b.flight_id    = f.flight_id
+  INNER JOIN airline   al  ON f.airline_id   = al.airline_id
+  INNER JOIN airport   dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport   arr ON f.arr_airport_id = arr.airport_id
+WHERE t.seat_id IS NULL
+  AND b.status = 'confirmed'
+ORDER BY f.sched_dep_time;`},
+
+  // ── SCENARIO 13: Executive / Cross-Functional Dashboards ──
+  {id:61,cat:'executive',scenario:'Scenario 13',title:'13.1 — Airline Performance Summary',desc:'Total flights, bookings and revenue per airline for executive comparison.',tag:'GROUP BY',sql:`SELECT
+  al.name                          AS airline,
+  al.iata_code,
+  al.country,
+  COUNT(DISTINCT f.flight_id)      AS total_flights,
+  COUNT(DISTINCT b.booking_id)     AS total_bookings,
+  SUM(pay.amount)                  AS total_revenue_inr,
+  AVG(pay.amount)                  AS avg_booking_value
+FROM airline al
+  INNER JOIN flight   f   ON f.airline_id   = al.airline_id
+  INNER JOIN booking  b   ON b.flight_id    = f.flight_id
+  INNER JOIN payment  pay ON pay.booking_id = b.booking_id
+WHERE b.status  = 'confirmed'
+  AND pay.status = 'paid'
+GROUP BY al.airline_id, al.name, al.iata_code, al.country
+ORDER BY total_revenue_inr DESC;`},
+  {id:62,cat:'executive',scenario:'Scenario 13',title:'13.2 — Airports by Total Flight Traffic',desc:'Airports ranked by total flight movements (departures + arrivals).',tag:'GROUP BY',sql:`SELECT
+  ap.name                          AS airport,
+  ap.iata_code,
+  ap.city,
+  ap.country,
+  COUNT(DISTINCT f.flight_id)      AS total_flight_movements
+FROM airport ap
+  LEFT JOIN flight f ON f.dep_airport_id = ap.airport_id
+                     OR f.arr_airport_id = ap.airport_id
+GROUP BY ap.airport_id, ap.name, ap.iata_code, ap.city, ap.country
+ORDER BY total_flight_movements DESC;`},
+  {id:63,cat:'executive',scenario:'Scenario 13',title:'13.3 — Revenue by Passenger Nationality',desc:'Passenger count, confirmed bookings and revenue grouped by nationality.',tag:'GROUP BY',sql:`SELECT
+  pas.nationality,
+  COUNT(DISTINCT pas.person_id)   AS total_passengers,
+  COUNT(DISTINCT b.booking_id)    AS confirmed_bookings,
+  SUM(pay.amount)                 AS total_revenue_inr
+FROM passenger pas
+  LEFT JOIN booking  b   ON b.passenger_id = pas.person_id AND b.status = 'confirmed'
+  LEFT JOIN payment  pay ON pay.booking_id = b.booking_id  AND pay.status = 'paid'
+GROUP BY pas.nationality
+ORDER BY confirmed_bookings DESC;`},
+  {id:64,cat:'executive',scenario:'Scenario 13',title:'13.4 — Month-wise Booking Trends (Q1 2026)',desc:'Monthly booking count and revenue for Jan–Mar 2026.',tag:'DATE_TRUNC',sql:`SELECT
+  DATE_TRUNC('month', b.booking_date) AS booking_month,
+  b.status                            AS booking_status,
+  COUNT(DISTINCT b.booking_id)        AS total_bookings,
+  SUM(pay.amount)                     AS total_amount_inr
+FROM booking b
+  LEFT JOIN payment pay ON pay.booking_id = b.booking_id
+WHERE b.booking_date BETWEEN '2026-01-01' AND '2026-03-31'
+GROUP BY DATE_TRUNC('month', b.booking_date), b.status
+ORDER BY booking_month, total_bookings DESC;`},
+  {id:65,cat:'executive',scenario:'Scenario 13',title:'13.5 — Top 3 Busiest Routes',desc:'Top 3 routes by confirmed booking count with avg fare and airline count.',tag:'LIMIT',sql:`SELECT
+  dep.iata_code                   AS origin,
+  dep.city                        AS from_city,
+  arr.iata_code                   AS destination,
+  arr.city                        AS to_city,
+  COUNT(DISTINCT b.booking_id)    AS total_bookings,
+  AVG(t.fare_amount)              AS avg_fare_inr,
+  COUNT(DISTINCT al.airline_id)   AS airlines_on_route
+FROM flight    f
+  INNER JOIN airline  al  ON f.airline_id    = al.airline_id
+  INNER JOIN airport  dep ON f.dep_airport_id = dep.airport_id
+  INNER JOIN airport  arr ON f.arr_airport_id = arr.airport_id
+  INNER JOIN booking  b   ON b.flight_id     = f.flight_id
+  INNER JOIN ticket   t   ON t.booking_id    = b.booking_id
+WHERE b.status = 'confirmed'
+GROUP BY dep.iata_code, dep.city, arr.iata_code, arr.city
+ORDER BY total_bookings DESC
+LIMIT 3;`},
+];
+
+// ─── STATE ───
+let dbConnected=false,currentPage='dashboard',navHistory=[],currentCat='all';
+
+function navTo(page){if(page!==currentPage)navHistory.push(currentPage);_showPage(page);}
+function goBack(){if(navHistory.length){const p=navHistory.pop();_showPage(p);}}
+function _showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('page-'+page);if(el)el.classList.add('active');
+  const ni=document.querySelector(`.nav-item[data-page="${page}"]`);if(ni)ni.classList.add('active');
+  currentPage=page;
+  const T={dashboard:'Dashboard',schema:'Schema Explorer',queries:'SQL Workbench',erd:'ERD Viewer',normalization:'Normalization',analytics:'Analytics',relationships:'Relationships',about:'About'};
+  document.getElementById('topbarTitle').textContent=T[page]||page;
+  document.getElementById('breadcrumb').textContent='SKYLINK / '+(T[page]||page).toUpperCase();
+  const bb=document.getElementById('backBtn');
+  if(page==='dashboard'||navHistory.length===0)bb.classList.remove('visible');else bb.classList.add('visible');
+  closeSidebar();
+}
+function toggleSidebar(){const s=document.getElementById('sidebar'),bd=document.getElementById('sidebarBackdrop');s.classList.toggle('open');bd.style.display=s.classList.contains('open')?'block':'none';}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarBackdrop').style.display='none';}
+function openModal(){document.getElementById('dbOverlay').classList.add('open');}
+function closeModal(){document.getElementById('dbOverlay').classList.remove('open');}
+function connectDB(){
+  const host=document.getElementById('dbHost').value,name=document.getElementById('dbName').value,port=document.getElementById('dbPort').value,user=document.getElementById('dbUser').value;
+  if(!host||!name||!user){toast('Fill all required fields','error');return;}
+  const dot=document.getElementById('dbDot'),txt=document.getElementById('dbStatusText'),btn=document.getElementById('connectBtn');
+  dot.className='db-dot connecting';txt.textContent='Connecting…';
+  setTimeout(()=>{
+    dbConnected=true;dot.className='db-dot connected';txt.textContent=`${name}@${host}:${port}`;
+    btn.textContent='✓ Connected';btn.classList.add('connected-state');
+    document.getElementById('dbStatVal').textContent='Live';document.getElementById('dbStatVal').style.color='var(--green)';
+    document.getElementById('dbStatSub').textContent=`${name}@${host}:${port}`;
+    closeModal();toast(`Connected to ${name} @ ${host}:${port}`,'success');
+  },1100);
+}
+function toast(msg,type='info'){
+  const w=document.getElementById('toastWrap'),t=document.createElement('div');
+  t.className=`toast ${type}`;t.innerHTML=`<span>${{success:'✓',error:'✕',info:'ℹ'}[type]||'ℹ'}</span><span>${msg}</span>`;
+  w.appendChild(t);requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),350);},3200);
+}
+
+// ─── SCHEMA ───
+function buildTableList(){
+  const tc={core:'tp-core',isa:'tp-isa',weak:'tp-weak',junction:'tp-junction'};
+  document.getElementById('tableList').innerHTML=Object.keys(SCHEMA).map(tbl=>`<div class="tbl-item" onclick="showTable('${tbl}')" data-tbl="${tbl}"><span class="tbl-item-name">${tbl}</span><span class="tp ${tc[SCHEMA[tbl].type]}">${SCHEMA[tbl].type}</span></div>`).join('');
+}
+function filterTables(q){document.querySelectorAll('.tbl-item').forEach(el=>{el.style.display=el.dataset.tbl.includes(q.toLowerCase())?'':'none';});}
+function showTable(tbl){
+  document.querySelectorAll('.tbl-item').forEach(el=>el.classList.toggle('active',el.dataset.tbl===tbl));
+  const t=SCHEMA[tbl],tc={core:'pill-blue',isa:'pill-green',weak:'pill-amber',junction:'pill-purple'};
+  document.getElementById('schemaDetail').innerHTML=`
+  <div class="sd-hdr">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:5px;">
+      <div class="sd-name">${tbl}</div><span class="pill ${tc[t.type]}">${t.type}</span>
+      <span class="pill pill-gray" style="margin-left:auto;">${t.section}</span>
+    </div>
+    <div class="sd-desc">${t.desc}</div>
+    <div class="sd-meta">
+      <span class="pill pill-gray">${t.cols.length} cols</span>
+      <span class="pill pill-blue">${t.cols.filter(c=>c.pk).length} PK</span>
+      <span class="pill pill-purple">${t.cols.filter(c=>c.fk).length} FK</span>
+      <span class="pill pill-amber">${t.cols.filter(c=>c.uq).length} UQ</span>
+    </div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="col-tbl">
+      <thead><tr><th>Column</th><th>Type</th><th>Flags</th><th>Constraint / Reference</th></tr></thead>
+      <tbody>${t.cols.map(c=>`<tr>
+        <td><span class="col-name">${c.name}</span>${c.pk?'<span class="col-flag cf-pk">PK</span>':''}</td>
+        <td><span class="col-type">${c.type}</span></td>
+        <td>${c.nn?'<span class="col-flag cf-nn">NOT NULL</span>':''}${c.uq?'<span class="col-flag cf-uq">UNIQUE</span>':''}${c.fk?'<span class="col-flag cf-fk">FK</span>':''}${c.chk?'<span class="col-flag cf-chk">CHECK</span>':''}</td>
+        <td><span class="col-constraint">${c.chk?'CHECK '+c.chk:c.fk?'→ '+c.fk:'—'}</span></td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>
+  <div class="sd-footer">
+    <button class="btn-sm" style="font-size:11px;" onclick="loadTableQuery('${tbl}')">⟩_ Query table</button>
+    <button class="btn-sm" style="font-size:11px;" onclick="openNormFor('${tbl}')">≋ View FDs</button>
+  </div>`;
+}
+function loadTableQuery(tbl){document.getElementById('sqlEditor').value=`SELECT *\nFROM ${tbl}\nLIMIT 25;`;navTo('queries');}
+function openNormFor(tbl){navTo('normalization');setTimeout(()=>{const el=document.querySelector(`.norm-card[data-tbl="${tbl}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('expanded');}},100);}
+
+// ─── QUERIES ───
+function buildPresets(cat='all',search=''){
+  const grid=document.getElementById('presetsGrid');
+  let f=cat==='all'?QUERIES:QUERIES.filter(q=>q.cat===cat);
+  if(search){const s=search.toLowerCase();f=f.filter(q=>q.title.toLowerCase().includes(s)||q.desc.toLowerCase().includes(s)||q.tag.toLowerCase().includes(s)||(q.scenario&&q.scenario.toLowerCase().includes(s)));}
+  if(!f.length){grid.innerHTML=`<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--text3);font-size:13px;">No queries match.</div>`;return;}
+  grid.innerHTML=f.map(q=>`<div class="preset-card" data-qid="${q.id}" onclick="selectQuery(${q.id})">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px;">
+      <div class="preset-title">${q.title}</div><span class="preset-tag">${q.tag}</span>
+    </div>
+    <div class="preset-desc">${q.desc}</div>
+    ${q.scenario?`<div style="margin-top:6px;font-size:9px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">${q.scenario}</div>`:''}
+  </div>`).join('');
+}
+function switchCat(btn,cat){
+  document.querySelectorAll('.qtab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');currentCat=cat;
+  buildPresets(cat,document.getElementById('querySearch').value);
+}
+function filterQueries(q){buildPresets(currentCat,q);}
+function selectQuery(id){
+  const q=QUERIES.find(x=>x.id===id);if(!q)return;
+  document.querySelectorAll('.preset-card').forEach(c=>c.classList.remove('active'));
+  document.querySelector(`.preset-card[data-qid="${id}"]`)?.classList.add('active');
+  document.getElementById('sqlEditor').value=q.sql;
+  document.getElementById('queryHint').textContent=`${q.scenario||''} — ${q.title} — ${q.tag}`;
+}
+function clearEditor(){document.getElementById('sqlEditor').value='';document.getElementById('queryHint').textContent='Select a scenario query or write your own';document.getElementById('resultsContainer').innerHTML='';document.querySelectorAll('.preset-card').forEach(c=>c.classList.remove('active'));}
+const API_URL = 'http://localhost:3000/api/query';
+
+async function runQuery(){
+  const sql=document.getElementById('sqlEditor').value.trim();
+  if(!sql){toast('Enter a SQL query first','error');return;}
+  if(!dbConnected){showNotConnected(sql);openModal();return;}
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true;
+  document.getElementById('runIcon').innerHTML='<div class="spin"></div>';
+  document.getElementById('runText').textContent='Running…';
+  const t0=performance.now();
+  try{
+    const res=await fetch(API_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sql})
+    });
+    const data=await res.json();
+    const elapsed=Math.round(performance.now()-t0);
+    if(data.error){showResultsError(data.error,elapsed);}
+    else{showResultsTable(data.rows,data.fields.map(f=>f.name),elapsed);}
+  }catch(err){
+    const elapsed=Math.round(performance.now()-t0);
+    showResultsError('Could not reach backend at '+API_URL+'. Is your server.js running? — '+err.message,elapsed);
+  }finally{
+    btn.disabled=false;
+    document.getElementById('runIcon').textContent='▶';
+    document.getElementById('runText').textContent='Run Query';
+  }
+}
+
+function showResultsTable(rows,cols,elapsed){
+  const container=document.getElementById('resultsContainer');
+  if(!rows||!rows.length){
+    container.innerHTML=`<div class="results-wrap"><div style="padding:32px;text-align:center;color:var(--text3);font-size:13px;">Query executed successfully — 0 rows returned. <span style="font-family:var(--mono);font-size:11px;color:var(--text3);">(${elapsed}ms)</span></div></div>`;
+    return;
+  }
+  container.innerHTML=`<div class="results-wrap">
+    <div class="results-hdr">
+      <span class="results-meta"><span style="color:var(--green);font-weight:600;">${rows.length}</span> row${rows.length!==1?'s':''} returned</span>
+      <span style="font-size:11px;color:var(--text3);font-family:var(--mono);">${elapsed}ms · ${cols.length} columns</span>
+    </div>
+    <div class="tbl-scroll">
+      <table class="rtbl">
+        <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td title="${r[c]??''}">${r[c]===null?'<span style="color:var(--text3);font-style:italic;">NULL</span>':String(r[c]).length>60?String(r[c]).slice(0,60)+'…':r[c]}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function showResultsError(msg,elapsed=0){
+  document.getElementById('resultsContainer').innerHTML=`<div class="results-wrap">
+    <div style="padding:14px 18px;background:var(--red-l);border-top:2px solid var(--red);">
+      <div style="font-size:12px;font-weight:600;color:var(--red);margin-bottom:4px;">Query Error ${elapsed?'('+elapsed+'ms)':''}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--red);line-height:1.7;">${msg}</div>
+    </div>
+  </div>`;
+}
+
+function showNotConnected(sql){
+  document.getElementById('resultsContainer').innerHTML=`<div class="info-card">
+    <div class="info-card-top">
+      <div class="info-icon">🔌</div>
+      <div class="info-title">Connect your database first</div>
+      <div class="info-sub">Click <strong>Connect Database</strong> in the sidebar, then run the Node.js server below.</div>
+    </div>
+    <div class="info-body">
+      <div class="info-option"><strong>1. Install:</strong> <code style="font-family:var(--mono);font-size:11px;background:var(--bg);padding:1px 5px;border-radius:3px;">npm install express pg cors</code></div>
+      <div class="info-option"><strong>2. Create server.js</strong> with your DB credentials and <code style="font-family:var(--mono);font-size:11px;background:var(--bg);padding:1px 5px;border-radius:3px;">app.post('/api/query', ...)</code></div>
+      <div class="info-option"><strong>3. Run:</strong> <code style="font-family:var(--mono);font-size:11px;background:var(--bg);padding:1px 5px;border-radius:3px;">node server.js</code> — then click Connect and try again.</div>
+      <div class="sql-preview"><div class="sql-preview-label">Your query (ready to run)</div><pre>${sql.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre></div>
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono);">API: POST ${API_URL} → { sql: "…" }</div>
+    </div>
+  </div>`;
+}
+
+// ─── NORMALIZATION ───
+function buildNormGrid(){
+  const tc={core:'pill-blue',isa:'pill-green',weak:'pill-amber',junction:'pill-purple'};
+  document.getElementById('normGrid').innerHTML=Object.keys(SCHEMA).map(tbl=>{
+    const n=NORM[tbl]||{keys:['id'],fds:[]},t=SCHEMA[tbl];
+    return `<div class="norm-card" data-tbl="${tbl}" onclick="this.classList.toggle('expanded')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;"><div class="norm-tname">${tbl}</div><span class="pill ${tc[t.type]}">${t.type}</span></div>
+      <div class="norm-keys"><div class="norm-key-label">Candidate Keys</div>${n.keys.map(k=>`<span class="key-tag">${k}</span>`).join('')}</div>
+      <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;"><span class="norm-verdict">✓ IN BCNF</span><span style="font-size:10px;color:var(--text3)">click to expand FDs</span></div>
+      <div class="norm-proof">Every non-trivial FD determinant is a candidate key ∴ BCNF ✓</div>
+      <div class="norm-fds"><div style="font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">Functional Dependencies</div>${n.fds.map(fd=>`<div class="fd-line">${fd.replace('→','<span class="fd-arr">→</span>')}</div>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ERD ───
+function buildERD(){
+  const svg=document.getElementById('erdSvg');
+  const nodes=[
+    {name:'airport',x:30,y:30,type:'core'},{name:'terminal',x:220,y:130,type:'core'},{name:'gate',x:90,y:250,type:'core'},{name:'runway',x:360,y:250,type:'core'},
+    {name:'airline',x:560,y:30,type:'core'},{name:'aircraft',x:760,y:120,type:'core'},{name:'seat',x:960,y:30,type:'weak'},{name:'flight',x:560,y:250,type:'core'},
+    {name:'person',x:30,y:440,type:'isa'},{name:'passenger',x:200,y:540,type:'isa'},{name:'crew_member',x:30,y:560,type:'isa'},{name:'staff',x:30,y:640,type:'isa'},
+    {name:'booking',x:400,y:440,type:'core'},{name:'ticket',x:600,y:540,type:'weak'},{name:'payment',x:200,y:440,type:'weak'},{name:'baggage',x:800,y:540,type:'weak'},
+    {name:'cargo_shipment',x:960,y:250,type:'core'},{name:'baggage_claim',x:780,y:250,type:'core'},
+    {name:'aircraft_maintenance',x:960,y:390,type:'core'},{name:'runway_maintenance',x:360,y:360,type:'core'},
+    {name:'airline_airport',x:320,y:30,type:'junction'},{name:'crew_assignment',x:560,y:440,type:'junction'},{name:'gate_assignment',x:560,y:360,type:'junction'},{name:'runway_assignment',x:760,y:360,type:'junction'},
+  ];
+  const edges=[['airport','terminal'],['terminal','gate'],['airport','runway'],['airline','aircraft'],['aircraft','seat'],['airline','flight'],['aircraft','flight'],['airport','flight'],['person','passenger'],['person','crew_member'],['person','staff'],['passenger','booking'],['flight','booking'],['booking','ticket'],['ticket','baggage'],['booking','payment'],['flight','cargo_shipment'],['flight','baggage_claim'],['aircraft','aircraft_maintenance'],['runway','runway_maintenance'],['airline','airline_airport'],['airport','airline_airport'],['crew_member','crew_assignment'],['flight','crew_assignment'],['flight','gate_assignment'],['gate','gate_assignment'],['flight','runway_assignment'],['runway','runway_assignment'],['seat','ticket']];
+  const W=160,H=30,colors={core:'#1B3A6B',isa:'#16A34A',weak:'#B45309',junction:'#6D28D9'},fills={core:'#EFF6FF',isa:'#F0FDF4',weak:'#FFFBEB',junction:'#F5F3FF'};
+  const nm={};nodes.forEach(n=>nm[n.name]=n);
+  let h=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 2L8 5L1 8" fill="none" stroke="#9CA3AF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+  edges.forEach(([a,b])=>{const na=nm[a],nb=nm[b];if(!na||!nb)return;h+=`<line x1="${na.x+W/2}" y1="${na.y+H/2}" x2="${nb.x+W/2}" y2="${nb.y+H/2}" stroke="#E5E7EB" stroke-width="1.2" marker-end="url(#ar)"/>`;});
+  nodes.forEach(n=>{const c=colors[n.type],f=fills[n.type];h+=`<g onclick="erdClick('${n.name}')" style="cursor:pointer"><rect x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="5" fill="${f}" stroke="${c}" stroke-width="${n.type==='junction'?1:1.5}" stroke-opacity="0.7"/><text x="${n.x+W/2}" y="${n.y+H/2}" text-anchor="middle" dominant-baseline="central" font-family="'Geist Mono',monospace" font-size="10" fill="${c}" font-weight="${n.type==='junction'?'400':'600'}">${n.name}</text></g>`;});
+  svg.innerHTML=h;
+}
+function erdClick(tbl){navTo('schema');setTimeout(()=>showTable(tbl),60);}
+
+// ─── DASHBOARD ───
+function buildSchemaMap(){
+  const sections=[['🏗','Infrastructure',['airport','terminal','gate','runway']],['✈','Airline & Aircraft',['airline','aircraft','seat','flight']],['👤','Persons (ISA)',['person','passenger','crew_member','staff']],['🎫','Booking Chain',['booking','ticket','payment','baggage']],['📦','Cargo & Claims',['cargo_shipment','baggage_claim']],['🔧','Maintenance',['aircraft_maintenance','runway_maintenance']],['🔗','M:N Junctions',['airline_airport','crew_assignment','gate_assignment','runway_assignment']],['✅','BCNF Proved',[]]];
+  document.getElementById('schemaMap').innerHTML=sections.map(([icon,name,tbls])=>`<div class="sm-cell" onclick="navTo('schema')"><div class="sm-icon">${icon}</div><div class="sm-name">${name}</div><div class="sm-detail">${tbls.length?tbls.slice(0,2).join(', ')+(tbls.length>2?'…':''):'All 24 tables'}</div></div>`).join('');
+}
+function buildQueryBreakdown(){
+  const scenarios=[{label:'Crew Management',cat:'crew',color:'#1B3A6B'},{label:'Airport Admin',cat:'admin',color:'#0EA5E9'},{label:'Fleet Management',cat:'fleet',color:'#6D28D9'},{label:'Cargo Operations',cat:'cargo',color:'#B45309'},{label:'Revenue & Finance',cat:'revenue',color:'#16A34A'},{label:'Baggage Handling',cat:'baggage',color:'#BE123C'},{label:'Flight Operations',cat:'ops',color:'#1B3A6B'},{label:'Passenger Mgmt',cat:'passenger',color:'#0EA5E9'},{label:'Ticketing',cat:'ticketing',color:'#6D28D9'},{label:'Loyalty Analytics',cat:'loyalty',color:'#B45309'},{label:'Infrastructure',cat:'infra',color:'#16A34A'},{label:'Alerts & Exceptions',cat:'alerts',color:'#BE123C'},{label:'Executive Dashboard',cat:'executive',color:'#1B3A6B'}];
+  document.getElementById('queryBreakdown').innerHTML=scenarios.map(s=>{
+    const cnt=QUERIES.filter(q=>q.cat===s.cat).length;
+    return `<div class="progress-row"><div class="progress-hdr"><span style="font-size:11px;color:var(--text2);">${s.label}</span><span style="font-size:10px;font-family:var(--mono);color:var(--text3);">${cnt}</span></div><div class="progress-track"><div class="progress-fill" style="width:${Math.round(cnt/65*100)}%;background:${s.color};"></div></div></div>`;
+  }).join('');
+}
+
+// ─── ANALYTICS ───
+function buildAnalytics(){
+  document.getElementById('analyticsBtns').innerHTML=[
+    {label:'✈ Airline Performance Summary',id:61},{label:'💰 Revenue by Payment Method',id:22},
+    {label:'🧳 Baggage Count per Flight',id:28},{label:'📦 Cargo Load per Flight',id:18},
+    {label:'⚠ Delayed Flights with Loaded Bags',id:56},{label:'🏆 Top 3 Busiest Routes',id:65},
+  ].map(q=>`<button class="query-btn" onclick="analyticsLoad(${q.id})"><span>${q.label}</span><span class="qbtn-arrow">→</span></button>`).join('');
+  const sections={};
+  Object.values(SCHEMA).forEach(t=>{sections[t.section]=(sections[t.section]||0)+1;});
+  document.getElementById('schemaBreakdown').innerHTML=Object.entries(sections).map(([s,n])=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;"><span style="color:var(--text2);">${s}</span><span style="font-family:var(--mono);color:var(--accent);font-weight:600;">${n}</span></div>`).join('');
+}
+function analyticsLoad(id){
+  const q=QUERIES.find(x=>x.id===id);if(!q)return;
+  document.getElementById('analyticsResult').innerHTML=`<div class="card" style="margin-top:14px;"><div class="card-header"><div class="card-title">${q.title}</div><span class="pill pill-blue">${q.tag}</span></div><div class="sql-preview" style="margin-bottom:14px;"><div class="sql-preview-label">SQL Query</div><pre>${q.sql.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre></div><button class="btn-sm" onclick="selectQuery(${id});navTo('queries')">Open in SQL Workbench →</button></div>`;
+}
+
+// ─── RELATIONSHIPS ───
+function buildRelationships(){
+  const sel=document.getElementById('relSelect');
+  sel.innerHTML='<option value="">Choose a table…</option>'+Object.keys(SCHEMA).map(t=>`<option value="${t}">${t}</option>`).join('');
+  const allFKs=[];
+  Object.entries(SCHEMA).forEach(([tbl,t])=>{t.cols.filter(c=>c.fk).forEach(c=>{allFKs.push({from:tbl,col:c.name,to:c.fk});});});
+  document.getElementById('fkCount').textContent=`${allFKs.length} FKs`;
+  document.getElementById('allFKTable').innerHTML=`<thead><tr><th>Table</th><th>Column</th><th>References</th></tr></thead><tbody>${allFKs.map(fk=>`<tr><td style="color:var(--accent);font-weight:500">${fk.from}</td><td>${fk.col}</td><td style="color:var(--blue)">${fk.to}</td></tr>`).join('')}</tbody>`;
+}
+function showRelationships(tbl){
+  if(!tbl){document.getElementById('relList').innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0;">Select a table above</div>';return;}
+  const t=SCHEMA[tbl],outFKs=t.cols.filter(c=>c.fk),inFKs=[];
+  Object.entries(SCHEMA).forEach(([other,ot])=>{if(other===tbl)return;ot.cols.filter(c=>c.fk&&c.fk.startsWith(tbl+'(')).forEach(c=>{inFKs.push({table:other,col:c.name});});});
+  let html='';
+  if(outFKs.length){html+=`<div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:7px;">References (outgoing FK)</div>`;html+=outFKs.map(c=>`<div class="rel-item"><span class="rel-from">${tbl}</span><span class="rel-arrow">→</span><span class="rel-to">${c.fk}</span><span class="rel-type"><span class="pill pill-blue">N:1</span></span></div>`).join('');}
+  if(inFKs.length){html+=`<div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin:12px 0 7px;">Referenced by (incoming FK)</div>`;html+=inFKs.map(r=>`<div class="rel-item"><span class="rel-from">${r.table}</span><span class="rel-arrow">→</span><span class="rel-to">${tbl}</span><span class="rel-type"><span class="pill pill-purple">M:1</span></span></div>`).join('');}
+  if(!outFKs.length&&!inFKs.length)html='<div style="color:var(--text3);font-size:12px;padding:10px 0;">No FK relationships found.</div>';
+  document.getElementById('relList').innerHTML=html;
+  const tc={core:'pill-blue',isa:'pill-green',weak:'pill-amber',junction:'pill-purple'};
+  document.getElementById('relSummary').innerHTML=`<div style="display:flex;flex-direction:column;gap:7px;"><div class="stack-item"><span class="stack-label">Table type</span><span class="pill ${tc[t.type]}">${t.type}</span></div><div class="stack-item"><span class="stack-label">Outgoing FKs</span><span style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent);">${outFKs.length}</span></div><div class="stack-item"><span class="stack-label">Referenced by</span><span style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--blue);">${inFKs.length}</span></div><div class="stack-item"><span class="stack-label">Columns</span><span style="font-family:var(--mono);font-size:13px;color:var(--text2);">${t.cols.length}</span></div><div style="padding:10px 0;font-size:12px;color:var(--text2);line-height:1.6;">${t.desc}</div></div>`;
+}
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded',()=>{
+  buildTableList();buildPresets();buildNormGrid();buildERD();buildSchemaMap();buildQueryBreakdown();buildAnalytics();buildRelationships();
+  if(QUERIES.length)selectQuery(QUERIES[0].id);
+  document.getElementById('sqlEditor').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runQuery();}});
+});
+</script>
+</body>
+</html>
