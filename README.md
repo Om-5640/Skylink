@@ -88,10 +88,3 @@ The API starts on `http://localhost:3000`.
 
 Open `frontend/skylink_final.html` in your browser, type any SQL query, and run it
 against the database. The `database/queries.sql` file is a good place to start.
-
-## Team
-
-- Jhanvi Barot — 202401076
-- Om Pandya — 202401136
-- Het Lathiya — 202401104
-- Rushiraj Navar — 202401127
